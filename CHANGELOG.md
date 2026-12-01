@@ -19,9 +19,8 @@ Everything since `v1` (pull requests #16–#59).
 
 ### Upgrade notes
 
-- **License:** K6UI is now licensed under **AGPL-3.0-only** (was MIT). Versions
-  published before the change stay MIT. If you share or host a modified version,
-  read the License section of the README. (#56)
+- **License:** K6UI is licensed under **AGPL-3.0-only**. If you share or host a
+  modified version, read the License section of the README. (#56)
 - **Local-only server:** the server now listens on `127.0.0.1` and answers only
   requests addressed to `localhost` / `127.0.0.1`. To reach it from other machines on
   purpose, start it with `HOST=0.0.0.0 npm start`, on a trusted network only. (#53)

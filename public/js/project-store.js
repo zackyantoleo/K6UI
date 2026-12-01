@@ -90,7 +90,7 @@ function normalizeGroup(rawGroup, index, used) {
   return group;
 }
 
-// An extraction's optional `default` (see CLAUDE.md): fixed text used when nothing
+// An extraction's optional `default` (see docs/project-schema-v2.md): fixed text used when nothing
 // matches. Non-empty text is kept as is (a number or boolean becomes text); anything
 // else, "" included, is dropped, which means "no default". Other fields pass through.
 function normalizeExtractions(extractions) {
@@ -134,7 +134,7 @@ function normalizeRequest(rawRequest, index, used, validGroupIds) {
   return request;
 }
 
-// A CSV data file: see "Configuration object schema" in CLAUDE.md. Missing
+// A CSV data file: see "Data files" in docs/project-schema-v2.md. Missing
 // fields (older projects have no data sets at all) fall back to the defaults.
 function normalizeDataSet(rawDataSet, index, used, validGroupIds) {
   if (!rawDataSet || typeof rawDataSet !== 'object' || Array.isArray(rawDataSet)) {

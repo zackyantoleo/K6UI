@@ -1,6 +1,6 @@
 // Reads the whole UI form into a single config object + validation.
 // This object is sent to POST /api/generate and /api/run, and is also the
-// save-file format for projects (see the schema in CLAUDE.md).
+// save-file format for projects (see docs/project-schema-v2.md).
 import { $, $$ } from './dom.js';
 import { createRequestId, projectStore } from './project-store.js';
 import { collectRequestGroups, requestGroupProblem } from './components/request-groups.js';

@@ -343,7 +343,7 @@ public/                 Frontend (vanilla JS, no build step)
                         modules the server imports too (the only frontend code it may import)
 ```
 
-Architecture notes, the configuration schema, and API details are in [CLAUDE.md](CLAUDE.md).
+The project file format is described in [docs/project-schema-v2.md](docs/project-schema-v2.md).
 
 </details>
 
@@ -380,7 +380,7 @@ npm test                  # Node's test runner; tests that need k6 skip when it 
 npm run measure:baseline  # performance baseline, compare with docs/baseline-performance.md
 ```
 
-More reading: [CLAUDE.md](CLAUDE.md) (architecture and configuration schema), [docs/project-schema-v2.md](docs/project-schema-v2.md), [docs/ui-modes.md](docs/ui-modes.md), [docs/baseline-performance.md](docs/baseline-performance.md).
+More reading: [docs/project-schema-v2.md](docs/project-schema-v2.md), [docs/ui-modes.md](docs/ui-modes.md), [docs/baseline-performance.md](docs/baseline-performance.md).
 
 ## License
 
