@@ -1,20 +1,20 @@
-// Sidebar foot: the K6UI version this server runs, and a small notice when a newer
-// release is out (GET /api/update, see server/update-check.js; nothing shows when the
+// Sidebar foot: the K6UI version this server runs (the button that opens the About page,
+// about.js), and a small notice when a newer release is out (GET /api/update, see server/update-check.js; nothing shows when the
 // check is off or failed). "Dismiss" keeps that release's version in this browser
 // (localStorage['k6ui.update-dismissed']), so the notice stays hidden until a newer
 // release comes out. Storage that is blocked or full only means the notice comes back.
 import { $ } from './dom.js';
+import { isReleasePage } from './shared/links.js';
 import { compareVersions } from './shared/version.js';
 
 export const DISMISSED_KEY = 'k6ui.update-dismissed';
-const RELEASE_PAGE_PREFIX = 'https://github.com/zackyantoleo/K6UI/releases/';
 
 // The release the notice names, { version, url }, or null: one the server reports as
 // newer than the running version, with a link to K6UI's releases on GitHub, and newer
 // than the release dismissed last (pure).
 export function releaseToShow(info, dismissed) {
   if (info?.available !== true || typeof info.latest !== 'string') return null;
-  if (typeof info.url !== 'string' || !info.url.startsWith(RELEASE_PAGE_PREFIX)) return null;
+  if (!isReleasePage(info.url)) return null;
   // A dismissed value that is not a version (edited by hand) hides nothing.
   const order = compareVersions(info.latest, dismissed);
   if (order !== null && order <= 0) return null;
@@ -50,10 +50,8 @@ export async function initUpdateNotice() {
     return;
   }
 
-  const versionLine = $('#app-version');
   if (typeof info?.current === 'string' && info.current) {
-    versionLine.textContent = `K6UI v${info.current}`;
-    versionLine.hidden = false;
+    $('#app-version-number').textContent = `K6UI v${info.current}`;
   }
 
   const release = releaseToShow(info, readDismissed());

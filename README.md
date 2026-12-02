@@ -358,13 +358,13 @@ Architecture notes, the configuration schema, and API details are in [CLAUDE.md]
 | `POST /api/send-once` | Send one request through k6 (1 VU × 1 iteration) and return its response |
 | `POST /api/import-script` | Read a k6 script into a configuration, with warnings for what was skipped |
 | `POST /api/import-jmx` | Read a JMeter `.jmx` into a configuration, with warnings for what was skipped |
-| `GET /api/update` | The running version, and whether a newer release is out (see [Updates](#updates)) |
+| `GET /api/update` | The running version, whether a newer release is out, and whether the check ran, is off or failed (see [Updates](#updates)) |
 
 </details>
 
 ## Updates
 
-When a newer K6UI release is out, a small notice at the bottom of the sidebar names it and links to its release notes. **Dismiss** hides it in that browser until the next release. The sidebar also shows the version you are running.
+When a newer K6UI release is out, a small notice at the bottom of the sidebar names it and links to its release notes. **Dismiss** hides it in that browser until the next release. The sidebar also shows the version you are running; click it for the **About** page, which shows the K6UI and k6 versions, whether the check found an update (or is off), and links to the repository, releases, issues and license.
 
 To check, the K6UI server asks the GitHub API for the latest release (`https://api.github.com/repos/zackyantoleo/K6UI/releases/latest`) when the page opens, at most once a day while it runs (once an hour after a failed try). That one request sends nothing about your projects, tests or machine: it is a plain GET with a `User-Agent: K6UI/<version>` header, and GitHub sees your IP address as with any request. It is the only call to the internet the K6UI server makes itself (k6 sends your test's requests). When it fails, for example offline, nothing is shown. To turn it off:
 

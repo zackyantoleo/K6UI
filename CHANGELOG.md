@@ -15,6 +15,10 @@ All notable changes to K6UI are listed here. The format follows
 - **Update notice:** the sidebar shows the running version and, when a newer
   release is out, a notice you can dismiss. The server asks the GitHub API at most
   once a day; `K6UI_UPDATE_CHECK=0` turns it off.
+- **About page:** click the version at the bottom of the sidebar (Simple or
+  Advanced) for what K6UI is, who made it, the K6UI and k6 versions, whether an
+  update is out, links to the repository, releases and issues, the license and what
+  leaves your machine.
 
 ## [1.1.0] - 2026-11-25
 

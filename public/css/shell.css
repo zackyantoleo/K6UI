@@ -145,13 +145,20 @@
 .run-dot.running { background: var(--warn); animation: pulse .9s infinite; }
 .run-dot.done    { background: var(--ok); }
 
-/* Sidebar foot (update-notice.js): the running version, and a notice when a newer
-   release is out. Quiet on purpose: it never competes with the steps. */
+/* Sidebar foot (update-notice.js, about.js): a notice when a newer release is out, and
+   the running version, which opens the About page. Quiet on purpose: it never competes
+   with the steps. */
 .sidebar-foot { display: grid; gap: var(--space-2); margin-top: auto; padding-top: var(--space-5); }
 .app-version {
-  padding: 0 10px; font-size: var(--text-xs); color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2);
+  width: 100%; padding: 6px 10px;
+  background: none; border: 0; border-radius: var(--radius-sm);
+  font-size: var(--text-xs); color: var(--text-faint); text-align: left;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: color .13s, background-color .13s;
 }
+.app-version:hover, .app-version[aria-current="page"] { color: var(--text-muted); background: var(--surface-3); }
+.app-version-about { color: var(--accent-text); font-weight: 600; }
 .update-notice {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 2px var(--space-1);
   padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
@@ -159,7 +166,7 @@
   background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent-text);
   border-radius: var(--radius-sm);
 }
-.update-notice[hidden], .app-version[hidden] { display: none; }
+.update-notice[hidden] { display: none; }
 .update-notice strong { color: var(--text); font-weight: 600; }
 .update-notice-link {
   grid-column: 1; justify-self: start; border-radius: 4px;

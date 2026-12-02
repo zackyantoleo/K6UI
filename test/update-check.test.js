@@ -13,7 +13,9 @@ import {
 import { compareVersions, isNewerVersion, parseVersion, versionText } from '../public/js/shared/version.js';
 
 const RELEASE_URL = 'https://github.com/zackyantoleo/K6UI/releases/tag/v1.2.0';
-const NONE = { current: '1.1.0', latest: null, available: false, url: null };
+// Nothing to show: the check is turned off, or it failed (the About page tells them apart).
+const OFF = { current: '1.1.0', latest: null, available: false, url: null, status: 'off' };
+const FAILED = { ...OFF, status: 'failed' };
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -106,7 +108,7 @@ test('readRelease takes the version from tag_name and keeps only a K6UI release 
 
 test('a newer release is available, with its version and page', async () => {
   const { fetch, calls } = stubFetch();
-  assert.deepEqual(await checker({ fetch }).check(), { current: '1.1.0', latest: '1.2.0', available: true, url: RELEASE_URL });
+  assert.deepEqual(await checker({ fetch }).check(), { current: '1.1.0', latest: '1.2.0', available: true, url: RELEASE_URL, status: 'checked' });
   assert.equal(calls.length, 1);
 });
 
@@ -116,6 +118,7 @@ test('the same or an older release is not available', async () => {
     const result = await checker({ fetch }).check();
     assert.equal(result.available, false, tag);
     assert.equal(result.latest, versionText(tag), tag);
+    assert.equal(result.status, 'checked', tag);
   }
 });
 
@@ -166,9 +169,9 @@ test('a failed check is quiet, kept for an hour, then tried again', async () => 
   });
   const time = clock();
   const updates = checker({ fetch, now: time.now });
-  assert.deepEqual(await updates.check(), NONE);
+  assert.deepEqual(await updates.check(), FAILED);
   time.advance(FAILURE_CACHE_MS - 1);
-  assert.deepEqual(await updates.check(), NONE);
+  assert.deepEqual(await updates.check(), FAILED);
   assert.equal(calls.length, 1);
   fail = false;
   time.advance(1);
@@ -192,32 +195,32 @@ test('every failure is { available: false } and never throws', async () => {
   };
   for (const [name, answer] of Object.entries(answers)) {
     const { fetch } = stubFetch(answer);
-    assert.deepEqual(await checker({ fetch }).check(), NONE, name);
+    assert.deepEqual(await checker({ fetch }).check(), FAILED, name);
   }
   // A fetch that throws before it returns a promise (no fetch in this Node).
   const broken = () => { throw new ReferenceError('fetch is not defined'); };
-  assert.deepEqual(await checker({ fetch: broken }).check(), NONE);
+  assert.deepEqual(await checker({ fetch: broken }).check(), FAILED);
 });
 
 test('no answer within the timeout is { available: false }, and the request is aborted', async () => {
   let signal;
   const hanging = (_url, init) => { signal = init.signal; return new Promise(() => {}); };
   const started = Date.now();
-  assert.deepEqual(await checker({ fetch: hanging, timeoutMs: 30 }).check(), NONE);
+  assert.deepEqual(await checker({ fetch: hanging, timeoutMs: 30 }).check(), FAILED);
   assert.ok(Date.now() - started < 1000);
   assert.equal(signal.aborted, true);
 });
 
 test('a body that stops arriving is cut by the same timeout', async () => {
   const slowBody = () => ({ ok: true, status: 200, json: () => new Promise(() => {}) });
-  assert.deepEqual(await checker({ fetch: slowBody, timeoutMs: 30 }).check(), NONE);
+  assert.deepEqual(await checker({ fetch: slowBody, timeoutMs: 30 }).check(), FAILED);
 });
 
 test('K6UI_UPDATE_CHECK=0 turns the check off: no request at all', async () => {
   for (const value of ['0', 'false', 'off', 'no', ' OFF ', 'False']) {
     assert.equal(updateCheckEnabled({ K6UI_UPDATE_CHECK: value }), false, value);
     const { fetch, calls } = stubFetch();
-    assert.deepEqual(await checker({ fetch, env: { K6UI_UPDATE_CHECK: value } }).check(), NONE, value);
+    assert.deepEqual(await checker({ fetch, env: { K6UI_UPDATE_CHECK: value } }).check(), OFF, value);
     assert.equal(calls.length, 0, value);
   }
   for (const env of [{}, { K6UI_UPDATE_CHECK: '1' }, { K6UI_UPDATE_CHECK: 'true' }, { K6UI_UPDATE_CHECK: '' }]) {
@@ -231,7 +234,7 @@ test('turning the check off later stops it at once, cached answer or not', async
   const updates = checker({ fetch, env });
   assert.equal((await updates.check()).available, true);
   env.K6UI_UPDATE_CHECK = '0';
-  assert.deepEqual(await updates.check(), NONE);
+  assert.deepEqual(await updates.check(), OFF);
   assert.equal(calls.length, 1);
 });
 
@@ -266,14 +269,14 @@ test('GET /api/update answers from the checker; off, it makes no outbound call',
   const off = await fetch(endpoint);
   assert.equal(off.status, 200);
   assert.equal(off.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await off.json(), { current: K6UI_VERSION, latest: null, available: false, url: null });
+  assert.deepEqual(await off.json(), { current: K6UI_VERSION, latest: null, available: false, url: null, status: 'off' });
   assert.equal(github.length, 0);
 
   delete process.env.K6UI_UPDATE_CHECK;
   const on = await fetch(endpoint);
   assert.deepEqual(await on.json(), {
     current: K6UI_VERSION, latest: '99.0.0', available: true,
-    url: 'https://github.com/zackyantoleo/K6UI/releases/tag/v99.0.0',
+    url: 'https://github.com/zackyantoleo/K6UI/releases/tag/v99.0.0', status: 'checked',
   });
   await fetch(endpoint);
   assert.equal(github.length, 1);

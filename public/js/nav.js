@@ -13,6 +13,7 @@ const STEP_TITLES = {
   load:    'Load & goals',
   script:  'k6 Script',
   results: 'Run & Results',
+  about:   'About K6UI',   // not a step: the version at the bottom of the sidebar opens it
 };
 
 // Advanced category titles.
@@ -25,6 +26,7 @@ const CATEGORY_TITLES = {
   sla:       'Thresholds / SLA',
   script:    'k6 Script',
   results:   'Run & Results',
+  about:     'About K6UI',
 };
 
 // A category that is one block of a page → that page.

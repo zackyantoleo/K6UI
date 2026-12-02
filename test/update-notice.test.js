@@ -58,14 +58,15 @@ test('the dismissed version is kept in storage, and blocked storage is harmless'
   assert.equal(writeDismissed('1.2.0', blockedStorage), false);
 });
 
-test('the sidebar foot holds a hidden notice and version line, wired at startup', () => {
+test('the sidebar foot holds a hidden notice and the version button, wired at startup', () => {
   const html = read('public/index.html');
   const foot = html.slice(html.indexOf('<footer class="sidebar-foot">'), html.indexOf('</footer>'));
   assert.ok(foot, 'the sidebar foot exists');
   assert.ok(html.indexOf('<footer class="sidebar-foot">') < html.indexOf('</aside>'), 'it sits in the sidebar');
   assert.match(foot, /<div class="update-notice" id="update-notice" role="status" hidden>/);
-  assert.match(foot, /<p class="app-version" id="app-version" hidden><\/p>/);
-  assert.match(foot, /id="update-notice-link"[^>]*target="_blank" rel="noopener noreferrer"/);
+  assert.match(foot, /<button type="button" class="app-version" id="app-version">/);
+  assert.match(foot, /id="update-notice-link" target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(foot, /href=/, 'the release link is set only once a release is known');
   assert.match(foot, /<button type="button" class="update-notice-dismiss" id="update-notice-dismiss"[^>]*>Dismiss<\/button>/);
 
   const app = read('public/js/app.js');
@@ -76,11 +77,12 @@ test('the sidebar foot holds a hidden notice and version line, wired at startup'
   const source = read('public/js/update-notice.js');
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|outerHTML/);
   assert.match(source, /fetch\('\/api\/update'\)/);
+  assert.match(source, /\$\('#app-version-number'\)\.textContent = `K6UI v\$\{info\.current\}`/);
 });
 
 test('the notice is styled from the tokens and hidden by its attribute', () => {
   const css = read('public/css/shell.css');
-  assert.match(css, /\.update-notice\[hidden\], \.app-version\[hidden\] \{ display: none; \}/);
+  assert.match(css, /\.update-notice\[hidden\] \{ display: none; \}/);
   const rules = css.slice(css.indexOf('.sidebar-foot {'), css.indexOf('.update-notice-dismiss:hover'));
   assert.doesNotMatch(rules, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'colours come from tokens.css');
 });

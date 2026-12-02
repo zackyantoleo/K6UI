@@ -35,6 +35,7 @@ import { initRunCheck } from './components/run-check.js';
 import { initSendOnce } from './components/send-once.js';
 import { initFirstRun } from './components/first-run.js';
 import { initUpdateNotice } from './update-notice.js';
+import { initAbout } from './about.js';
 
 // ── Navigation ─────────────────────────────────────────────────
 $$('.nav-link[data-view]').forEach(link => {
@@ -200,3 +201,4 @@ $('#new-project-btn').addEventListener('click', () => {
 
 checkK6();
 initUpdateNotice();
+initAbout();
