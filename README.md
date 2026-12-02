@@ -358,8 +358,21 @@ Architecture notes, the configuration schema, and API details are in [CLAUDE.md]
 | `POST /api/send-once` | Send one request through k6 (1 VU × 1 iteration) and return its response |
 | `POST /api/import-script` | Read a k6 script into a configuration, with warnings for what was skipped |
 | `POST /api/import-jmx` | Read a JMeter `.jmx` into a configuration, with warnings for what was skipped |
+| `GET /api/update` | The running version, whether a newer release is out, and whether the check ran, is off or failed (see [Updates](#updates)) |
 
 </details>
+
+## Updates
+
+When a newer K6UI release is out, a small notice at the bottom of the sidebar names it and links to its release notes. **Dismiss** hides it in that browser until the next release. The sidebar also shows the version you are running; click it for the **About** page, which shows the K6UI and k6 versions, whether the check found an update (or is off), and links to the repository, releases, issues and license.
+
+To check, the K6UI server asks the GitHub API for the latest release (`https://api.github.com/repos/zackyantoleo/K6UI/releases/latest`) when the page opens, at most once a day while it runs (once an hour after a failed try). That one request sends nothing about your projects, tests or machine: it is a plain GET with a `User-Agent: K6UI/<version>` header, and GitHub sees your IP address as with any request. It is the only call to the internet the K6UI server makes itself (k6 sends your test's requests). When it fails, for example offline, nothing is shown. To turn it off:
+
+```bash
+K6UI_UPDATE_CHECK=0 npm start
+```
+
+For an email on each release instead, open the repository on GitHub and choose **Watch → Custom → Releases**. To update a clone: `git pull`, `npm install`, then start K6UI again.
 
 ## Security
 
@@ -369,6 +382,7 @@ K6UI runs load tests and sends requests from the machine it runs on, and the pre
 - Its API answers only K6UI's own page: a request a page on another site makes the browser send to `localhost` gets a 403 (`Sec-Fetch-Site` / `Origin`), and a POST that is not JSON (XML for a .jmx) gets a 415, so another site cannot start a run, even in a browser without `Sec-Fetch-Site`. At most 2 tests run at once.
 - Text from a project (URLs, headers, checks, regexes, extraction names) is written into the script as data and never becomes code; only the pre/post-processor scripts are code (a .jmx never brings any). Open a project file from someone else only after reading its scripts.
 - Imported k6 scripts are never executed, and the `.jmx` parser refuses DOCTYPE (no external entities).
+- The server's only call to the internet is the [update check](#updates), which sends nothing about your work; `K6UI_UPDATE_CHECK=0` turns it off.
 - To share it on your network on purpose, start it with `HOST=0.0.0.0 npm start`. Then anyone who can open the page can run tests and send requests from your machine, including to services on your internal network. Only do this on a network you trust, behind your own authentication.
 - Project files, the browser copy of a project, generated scripts and run reports hold variable values, headers and bodies as typed or recorded, tokens and passwords included. Treat them like the credentials they contain. **Hide secrets** keeps them out of request records and reports by redacting them inside k6.
 

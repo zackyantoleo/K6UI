@@ -418,6 +418,32 @@ html[data-ui-mode="advanced"] .race-advanced-body[hidden] { display: block; }
 .outcome-target-row .outcome-target-op { flex: 0 1 130px; min-width: 0; }
 .outcome-target-row .outcome-target-value { flex: 1 1 140px; min-width: 0; font-family: var(--font-mono); font-size: 13px; }
 
+/* ── About (about.js): opened from the version at the bottom of the sidebar ── */
+.about { display: grid; gap: var(--space-4); max-width: 720px; }
+.about-intro { display: grid; gap: var(--space-1); padding-bottom: var(--space-2); }
+.about-name { margin: 0; font-size: var(--text-xl); font-weight: 700; letter-spacing: -.01em; }
+.about-tagline { margin: 0; color: var(--text-muted); }
+.about-by { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--text-muted); }
+.about a[href] { color: var(--accent-text); font-weight: 600; border-radius: 4px; }
+.about a[href]:hover { text-decoration: underline; }
+.about-card h3 { margin-bottom: var(--space-3); }
+.about-card p { margin: 0 0 var(--space-2); line-height: 1.6; }
+.about-card p:last-child { margin-bottom: 0; }
+.about-facts { display: grid; gap: var(--space-2); margin: 0; }
+.about-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
+.about-facts dt { font-size: var(--text-sm); color: var(--text-muted); }
+.about-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#about-update[data-tone="new"] { color: var(--text); font-weight: 600; }
+#about-update[data-tone="ok"] { color: var(--ok); }
+#about-update[data-tone="muted"] { color: var(--text-muted); }
+.about-update-link { margin-left: var(--space-2); }
+.about-update-link[hidden] { display: none; }
+.about-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; list-style: none; }
+.about-trademarks { margin: 0; }
+@media (max-width: 560px) {
+  .about-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
 /* ── Data files (CSV) ────────────────────────────────────────── */
 .data-files-warning { margin: 0; }
 #data-files-list:empty { display: none; }

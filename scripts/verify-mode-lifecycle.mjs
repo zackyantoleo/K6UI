@@ -9,6 +9,9 @@ import { createServer as createHttpServer } from 'node:http';
 import { resolve } from 'node:path';
 import { createServer } from '../server/index.js';
 
+// The page's update check stays off: this check talks only to servers it starts.
+process.env.K6UI_UPDATE_CHECK = '0';
+
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const output = resolve('.hermes/plans/k6ui-ui-revamp-preview/stage4');
 await mkdir(output, { recursive: true });
