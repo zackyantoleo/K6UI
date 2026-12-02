@@ -145,6 +145,41 @@
 .run-dot.running { background: var(--warn); animation: pulse .9s infinite; }
 .run-dot.done    { background: var(--ok); }
 
+/* Sidebar foot (update-notice.js): the running version, and a notice when a newer
+   release is out. Quiet on purpose: it never competes with the steps. */
+.sidebar-foot { display: grid; gap: var(--space-2); margin-top: auto; padding-top: var(--space-5); }
+.app-version {
+  padding: 0 10px; font-size: var(--text-xs); color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.update-notice {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 2px var(--space-1);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  font-size: var(--text-sm); line-height: 1.45; color: var(--text-muted);
+  background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent-text);
+  border-radius: var(--radius-sm);
+}
+.update-notice[hidden], .app-version[hidden] { display: none; }
+.update-notice strong { color: var(--text); font-weight: 600; }
+.update-notice-link {
+  grid-column: 1; justify-self: start; border-radius: 4px;
+  color: var(--accent-text); font-weight: 600;
+}
+.update-notice-link:hover { text-decoration: underline; }
+.update-notice-dismiss {
+  grid-column: 2; grid-row: 1 / span 2;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0;
+  background: none; border: 0; border-radius: var(--radius-sm);
+  color: var(--text-faint); font-size: 0; cursor: pointer;
+  transition: color .13s, background-color .13s;
+}
+.update-notice-dismiss::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: var(--i-x) center / contain no-repeat; mask: var(--i-x) center / contain no-repeat;
+}
+.update-notice-dismiss:hover { color: var(--text); background: var(--surface-3); }
+
 /* ── Workspace ───────────────────────────────────────────────── */
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .ws-header {
@@ -199,6 +234,8 @@
   .step-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .step-list li:not(:last-child) .nav-link::after { display: none; }
   .nav-link { min-height: 40px; }
+  /* The strip stays short: the notice and the version share one line under the steps. */
+  .sidebar-foot { grid-auto-flow: column; justify-content: space-between; align-items: center; padding-top: var(--space-2); }
   .workspace { overflow: visible; }
   .ws-header { padding: var(--space-4) var(--space-4) 0; }
   .ws-content { overflow: visible; padding: var(--space-3) var(--space-4) var(--space-8); }

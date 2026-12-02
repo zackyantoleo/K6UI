@@ -12,6 +12,9 @@ All notable changes to K6UI are listed here. The format follows
   licenses, the k6 / Grafana trademark note), a `REUSE.toml` that declares the
   copyright and license of every file (with the license text in `LICENSES/`), and a
   `.mailmap` that shows the author's commit identities as one.
+- **Update notice:** the sidebar shows the running version and, when a newer
+  release is out, a notice you can dismiss. The server asks the GitHub API at most
+  once a day; `K6UI_UPDATE_CHECK=0` turns it off.
 
 ## [1.1.0] - 2026-11-25
 

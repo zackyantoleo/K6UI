@@ -109,6 +109,15 @@
           </ul>
         </div>
       </nav>
+      <!-- The running version and, when a newer release is out, a notice (update-notice.js). -->
+      <footer class="sidebar-foot">
+        <div class="update-notice" id="update-notice" role="status" hidden>
+          <p><strong id="update-notice-version">A new K6UI</strong> is available.</p>
+          <a class="update-notice-link" id="update-notice-link" href="https://github.com/zackyantoleo/K6UI/releases/latest" target="_blank" rel="noopener noreferrer">What's new</a>
+          <button type="button" class="update-notice-dismiss" id="update-notice-dismiss" title="Dismiss until a newer release">Dismiss</button>
+        </div>
+        <p class="app-version" id="app-version" hidden></p>
+      </footer>
     </aside>
 
     <!-- ── Workspace ─────────────────────────────────────────── -->
