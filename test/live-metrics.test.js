@@ -300,6 +300,8 @@ test('runner: k6 gets a free --address, and metrics events with growing counts c
     const address = args[args.indexOf('--address') + 1];
     assert.match(address, /^127\.0\.0\.1:\d+$/);
     assert.equal(args.at(-1).endsWith('test.js'), true, 'the script stays the last argument');
+    assert.ok(args.includes('--no-usage-report'), 'a run sends no k6 usage statistics');
+    assert.equal(args[1], '--include-system-env-vars=false', 'scripts read only the environment variables K6UI_SCRIPT_ENV names');
 
     const names = events.map(item => item.event);
     const metrics = events.filter(item => item.event === 'metrics').map(item => item.data);

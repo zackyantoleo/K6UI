@@ -6,12 +6,42 @@ All notable changes to K6UI are listed here. The format follows
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Environment variables in scripts:** pre/post-processor scripts no longer see the
+  environment K6UI was started with, so `__ENV.NAME` is `undefined` in them. To give
+  scripts a variable, name it when you start K6UI:
+  `K6UI_SCRIPT_ENV=API_TOKEN,BASE_URL npm start`. Proxy settings, certificates and
+  `K6_*` options still reach k6 as before.
+
 ### Added
 
 - **License notices:** a `NOTICE` file (copyright, AGPL-3.0-only, commercial
   licenses, the k6 / Grafana trademark note), a `REUSE.toml` that declares the
   copyright and license of every file (with the license text in `LICENSES/`), and a
   `.mailmap` that shows the author's commit identities as one.
+
+### Changed
+
+- **No usage statistics:** runs start k6 with `--no-usage-report`, as Send once
+  already did, so K6UI no longer sends k6's anonymous usage statistics to Grafana Labs.
+- **Sharing on a network:** the start warning for `HOST=0.0.0.0` and a new README
+  section, "Sharing K6UI on a network", say what a shared K6UI does not have: no
+  sign-in, no limit on VUs or duration, tests that reach the machine's own loopback
+  services and internal network, scripts that read the environment variables named
+  in `K6UI_SCRIPT_ENV`, no DNS rebinding check and no HTTPS.
+
+### Security
+
+- **No framing by other sites:** every response sends a `Content-Security-Policy`
+  (`frame-ancestors 'none'`; only K6UI's own scripts, styles and server) and
+  `X-Frame-Options: DENY`. Before, another site could show K6UI in a frame, where its
+  requests count as K6UI's own, and trick a click on Run or Send once.
+- **Scripts no longer read your environment:** k6 starts with
+  `--include-system-env-vars=false`, so `__ENV` holds only the variables named in
+  `K6UI_SCRIPT_ENV`, in a run and in Send once. Before, the scripts of a project file
+  from someone else could read every environment variable of the shell K6UI was
+  started from (cloud keys, tokens) and send them anywhere.
 
 ## [1.1.0] - 2026-11-25
 
