@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { apiGuard } from "./api-guard.js";
 import { isLoopbackAddress, localHostOnly } from "./host-check.js";
 import { apiRouter } from "./routes.js";
+import { SCRIPT_ENV_SETTING, readScriptEnv, scriptEnvNotice } from "./script-env.js";
+import { securityHeaders } from "./security-headers.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -22,6 +24,8 @@ const DEFAULT_BODY_LIMIT = "1mb";
 // `localOnly` (default true): answer only requests addressed to localhost.
 export function createApp({ localOnly = true } = {}) {
   const app = express();
+  // On every response, refusals included: no framing by other sites (see security-headers.js).
+  app.use(securityHeaders);
   if (localOnly) app.use(localHostOnly);
   // Only K6UI's own page may call the API (see api-guard.js); checked before a body is read.
   app.use("/api", apiGuard);
@@ -37,6 +41,19 @@ export function createApp({ localOnly = true } = {}) {
   return app;
 }
 
+// What HOST=<network address> gives up, said at every start. K6UI has no sign-in and
+// no guardrails for a shared server; README "Security" says the same.
+export function sharedNetworkWarning(host, env = process.env) {
+  const { names } = readScriptEnv(env);
+  return [
+    `Warning: K6UI listens on ${host}, so other machines can reach it. Use this only on a network where you trust everyone:`,
+    "  - There is no sign-in. Anyone who can open the page can run load tests and send requests from this machine, with no limit on VUs or duration.",
+    "  - Those tests reach whatever this machine reaches: services on its own loopback address (K6UI itself included), your internal network and, on a cloud server, its metadata address.",
+    ...(names.length ? [`  - Anyone's project scripts can read the environment variables ${SCRIPT_ENV_SETTING} names (__ENV): ${names.join(", ")}.`] : []),
+    "  - The Host check against DNS rebinding is off, and the page is plain HTTP.",
+  ].join("\n");
+}
+
 export function createServer({
   port = process.env.PORT || 3000,
   host = process.env.HOST || DEFAULT_HOST,
@@ -48,9 +65,9 @@ export function createServer({
     const address = server.address();
     const boundPort = address && typeof address === "object" ? address.port : port;
     console.log(`K6UI running at http://${localOnly ? "localhost" : host}:${boundPort}`);
-    if (!localOnly) {
-      console.warn(`Warning: K6UI listens on ${host}, so other machines can reach it. Anyone who can open it can run load tests and send requests from this machine.`);
-    }
+    const envNotice = scriptEnvNotice();
+    if (envNotice) console.log(envNotice);
+    if (!localOnly) console.warn(sharedNetworkWarning(host));
     onListening?.();
   });
   return server;

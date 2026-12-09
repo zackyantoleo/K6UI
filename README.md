@@ -218,7 +218,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000. `PORT=8080 npm start` picks another port.
+Open http://localhost:3000. `PORT=8080 npm start` picks another port. Pre/post-processor scripts read no environment variables unless you name them: `K6UI_SCRIPT_ENV=API_TOKEN npm start` (see [Security](#security)).
 
 Your first test, in Simple mode:
 
@@ -380,11 +380,24 @@ K6UI runs load tests and sends requests from the machine it runs on, and the pre
 
 - It listens on `127.0.0.1`, and it answers only requests addressed to `localhost` / `127.0.0.1` (any other `Host` gets a 403). That second check stops a web page from reaching it through DNS rebinding.
 - Its API answers only K6UI's own page: a request a page on another site makes the browser send to `localhost` gets a 403 (`Sec-Fetch-Site` / `Origin`), and a POST that is not JSON (XML for a .jmx) gets a 415, so another site cannot start a run, even in a browser without `Sec-Fetch-Site`. At most 2 tests run at once.
-- Text from a project (URLs, headers, checks, regexes, extraction names) is written into the script as data and never becomes code; only the pre/post-processor scripts are code (a .jmx never brings any). Open a project file from someone else only after reading its scripts.
+- Another site cannot show K6UI inside a frame and trick you into clicking Run (`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`). The page runs only K6UI's own script files and talks only to its own server.
+- Text from a project (URLs, headers, checks, regexes, extraction names) is written into the script as data and never becomes code; only the pre/post-processor scripts are code (a .jmx never brings any). Those scripts run in k6 with what k6 allows: they can send requests anywhere your machine reaches. Open a project file from someone else only after reading its scripts.
+- Scripts do not see the environment K6UI was started with, so a project cannot read your cloud keys or tokens: k6 starts with `--include-system-env-vars=false`, and `__ENV` holds only the variables you name in `K6UI_SCRIPT_ENV`, for example `K6UI_SCRIPT_ENV=API_TOKEN,BASE_URL npm start` (K6UI lists the names when it starts). Every project you run can read those, and their values go to k6 as `--env=NAME=value`, which other users of the same machine can see in the process list during a run. Proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`), certificates and `K6_*` options still apply to k6 itself.
 - Imported k6 scripts are never executed, and the `.jmx` parser refuses DOCTYPE (no external entities).
+- k6 runs with `--no-usage-report`, so neither a run nor Send once sends k6's anonymous usage statistics to Grafana Labs.
 - The server's only call to the internet is the [update check](#updates), which sends nothing about your work; `K6UI_UPDATE_CHECK=0` turns it off.
-- To share it on your network on purpose, start it with `HOST=0.0.0.0 npm start`. Then anyone who can open the page can run tests and send requests from your machine, including to services on your internal network. Only do this on a network you trust, behind your own authentication.
 - Project files, the browser copy of a project, generated scripts and run reports hold variable values, headers and bodies as typed or recorded, tokens and passwords included. Treat them like the credentials they contain. **Hide secrets** keeps them out of request records and reports by redacting them inside k6.
+
+### Sharing K6UI on a network
+
+`HOST=0.0.0.0 npm start` makes K6UI reachable from other machines. It is made for one person on one machine, so it has no protection for a shared server:
+
+- **No sign-in.** Anyone who can open the page can run load tests and send requests from the machine K6UI runs on, with no limit on VUs or duration.
+- **Tests reach what that machine reaches:** services on its own loopback address (K6UI itself included), your internal network and, on a cloud server, the cloud metadata address. A reverse proxy with its own sign-in does not change this: a test can call K6UI on the loopback address, behind the proxy.
+- **Named environment variables are readable:** anyone's project scripts read the variables listed in `K6UI_SCRIPT_ENV` through `__ENV`, so on a shared K6UI list none that hold secrets.
+- **No DNS rebinding check and no HTTPS:** the `Host` check is off for a network address, and the page is plain HTTP.
+
+Only do this on a network where you trust everyone who can reach it. K6UI prints the same warning when it starts.
 
 ## Development
 
