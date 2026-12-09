@@ -20,6 +20,7 @@ import { chosenGoal } from './components/load-chart.js';
 import { goalResults, metricCards, nextSteps, perRequestRows, runFigures, verdictText } from './run-summary.js';
 import { renderNextSteps, renderPerRequest, renderResultCards, resetOverview } from './result-overview.js';
 import { renderRunCheck, runAction } from './components/run-check.js';
+import { confirmRun } from './components/run-confirm.js';
 import { readStartTime } from './components/start-time.js';
 import { startProblem, startTimeText, waitText } from './shared/schedule.js';
 
@@ -382,7 +383,9 @@ export function clearErrors() {
   resetErrors();
 }
 
-export async function runTest() {
+// `confirm: false` skips the confirmation: "Run test" under the "Before you run" checklist
+// already sits below the same checks, so a second look would only repeat them.
+export async function runTest({ confirm = true } = {}) {
   const config = collectConfig();
   const validationError = validate(config);
   if (validationError) {
@@ -392,13 +395,21 @@ export async function runTest() {
 
   // "When to start" is a choice about this run: it goes in the request body, never in the project.
   const start = readStartTime();
-  const startProblemText = start.on ? startProblem(start.startAt) : '';
-  if (startProblemText) {
-    alert(startProblemText);
+  const startIssue = () => (start.on ? startProblem(start.startAt) : '');
+  if (startIssue()) {
+    alert(startIssue());
     return;
   }
 
+  // The person sees what the run will send before anything starts.
   const goal = chosenGoal();
+  if (confirm && !(await confirmRun(config, { goal, start }))) return;
+  // The dialog may have stayed open past the chosen start time.
+  if (startIssue()) {
+    alert(startIssue());
+    return;
+  }
+
   navigate('results');
   resetRunWorkspace(config);
   $('#prerun').open = false;

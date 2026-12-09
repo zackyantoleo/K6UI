@@ -33,6 +33,7 @@ import { initLoadGoals, restoreLoadGoal } from './components/load-goals.js';
 import { chosenGoal } from './components/load-chart.js';
 import { initPassFailGoals } from './components/pass-fail-goals.js';
 import { initRunCheck } from './components/run-check.js';
+import { initRunConfirm } from './components/run-confirm.js';
 import { initSendOnce } from './components/send-once.js';
 import { initFirstRun } from './components/first-run.js';
 import { initUpdateNotice } from './update-notice.js';
@@ -114,9 +115,10 @@ $('#clear-live-log')?.addEventListener('click', clearLiveLog);
 $('#clear-errors')?.addEventListener('click', clearErrors);
 
 // ── Run / Stop ─────────────────────────────────────────────────
-$('#run-btn').addEventListener('click', runTest);
-$('#results-run-btn').addEventListener('click', runTest);
-$('#prerun-run-btn').addEventListener('click', runTest);
+$('#run-btn').addEventListener('click', () => runTest());
+$('#results-run-btn').addEventListener('click', () => runTest());
+// Under the "Before you run" checklist: the run starts without the confirmation.
+$('#prerun-run-btn').addEventListener('click', () => runTest({ confirm: false }));
 $('#stop-btn').addEventListener('click', stopTest);
 
 // ── Save / Open project ────────────────────────────────────────
@@ -175,6 +177,7 @@ initGlossary();
 initViewBlocks();
 initStepSummaries();
 initRunCheck();
+initRunConfirm();
 initSendOnce();
 initUiMode();
 navigate('flow', { focusHeading: false });

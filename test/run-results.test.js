@@ -10,7 +10,7 @@ import { summaryChecks } from '../public/js/run-report.js';
 import { GLOSSARY } from '../public/js/glossary.js';
 import { runnerSource } from './helpers/runner-source.js';
 import {
-  checklistHeadline, formatMs, formatRate, goalResults, looksLikeTestHost, metricCards, nextSteps,
+  checklistHeadline, openChecks, runButtonLabel, formatMs, formatRate, goalResults, looksLikeTestHost, metricCards, nextSteps,
   perRequestRows, percentile95, preRunChecks, requestHost, runFigures, verdictText,
 } from '../public/js/run-summary.js';
 
@@ -77,6 +77,32 @@ test('the checklist before a run: variables, target, goals, each with a way to f
   const empty = preRunChecks({ flow: flowFromConfig({}), goals: {} });
   assert.deepEqual(empty.items[0], { key: 'requests', tone: 'bad', text: 'No request will run: add one, or turn one on.',
     action: { label: 'Build the flow', kind: 'view', value: 'flow' } });
+});
+
+test('the Run Test confirmation lists the open checklist items only, and a problem makes the button "Run anyway"', () => {
+  const goals = { p95: '500', errorRate: '1', outcomeTargets: 0 };
+  // Every check fine: nothing listed, the usual button.
+  const good = preRunChecks({ flow: flowFromConfig(project()), goals }).items;
+  assert.deepEqual(openChecks(good), []);
+  assert.equal(runButtonLabel(good), 'Run test');
+
+  // A production-looking target and no goal are warnings: listed, in checklist order, with their buttons; the button stays.
+  const prod = preRunChecks({ flow: flowFromConfig(project({ variables: [{ key: 'base_url', value: 'https://api.example.com' }] })),
+    goals: { p95: '', errorRate: '', outcomeTargets: 0 } }).items;
+  assert.deepEqual(openChecks(prod).map(item => [item.key, item.tone]), [['target', 'warn'], ['goals', 'warn']]);
+  assert.ok(openChecks(prod).every(item => item.action), 'each keeps the place that fixes it');
+  assert.equal(runButtonLabel(prod), 'Run test');
+
+  // A {{variable}} that would be sent as plain text is a problem: "Run anyway".
+  const config = project();
+  config.scenario.requests = [config.scenario.requests[2], config.scenario.requests[0]];
+  const unset = preRunChecks({ flow: flowFromConfig(config), goals }).items;
+  assert.deepEqual(openChecks(unset).map(item => [item.key, item.tone]), [['variables', 'bad']]);
+  assert.equal(runButtonLabel(unset), 'Run anyway');
+
+  assert.equal(runButtonLabel(preRunChecks({ flow: flowFromConfig({}), goals }).items), 'Run anyway', 'no request will run');
+  assert.deepEqual(openChecks(), []);
+  assert.equal(runButtonLabel(), 'Run test');
 });
 
 const SUMMARY = {

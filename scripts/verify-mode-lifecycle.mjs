@@ -299,6 +299,7 @@ try {
     await openProject(runFixture());
     assert.ok((await executedUrls()).every(url => url.startsWith('http://127.0.0.1:')), 'Executed URLs are loopback only');
     await page.locator('#run-btn').click();
+    await page.locator('#run-confirm-go').click();
     await waitRows(3);
     await page.locator('#results-tab-requests').click();
     await page.locator('#filter-url').fill('/ok');
@@ -347,6 +348,7 @@ try {
     // 4c. Threshold failure (k6 exit 99) with a switch mid-run.
     await openProject(runFixture({ path: '/slow', duration: '2s', p95: '1' }));
     await page.locator('#run-btn').click();
+    await page.locator('#run-confirm-go').click();
     await waitRows(1);
     await radio('simple').check();
     await waitState('TARGETS NOT MET');
@@ -362,6 +364,7 @@ try {
     // 4d. Stop mid-run after a switch: aborted verdict, k6 stops hitting the target.
     await openProject(runFixture({ duration: '30s' }));
     await page.locator('#run-btn').click();
+    await page.locator('#run-confirm-go').click();
     await waitRows(2);
     await radio('simple').check();
     await page.locator('#stop-btn').click();

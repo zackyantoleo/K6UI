@@ -552,6 +552,7 @@ try {
       await openProject(runFixture(true, '5s'));
       assert.ok((await collect()).scenario.requests.every(request => request.url.startsWith('http://127.0.0.1:')));
       await page.locator('#run-btn').click();
+      await page.locator('#run-confirm-go').click();
       await page.waitForFunction(() => document.querySelectorAll('#req-log-tbody .req-log-row').length > 0, null, { timeout: 15000 });
       // Sort by Duration, descending, while records still stream in (the tab is hidden, so no pointer click).
       await page.evaluate(() => { const sortButton = document.querySelector('.req-sort-btn[data-sort="d"]'); sortButton.click(); sortButton.click(); });
@@ -619,6 +620,7 @@ try {
 
       await openProject(runFixture(false, '1s'));
       await page.locator('#run-btn').click();
+      await page.locator('#run-confirm-go').click();
       await page.waitForFunction(() => document.querySelector('#run-state').textContent === 'PASSED', null, { timeout: 30000 });
       assert.equal(await page.locator('#req-log-count').textContent(), '0', 'Request details are opt-in');
       assert.equal(runPosts.length, 2, 'One POST /api/run per run');
