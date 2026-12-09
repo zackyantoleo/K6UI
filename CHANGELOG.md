@@ -6,13 +6,17 @@ All notable changes to K6UI are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
+Everything since `v1.2.0` (pull requests #65 to #69).
+
 ### Upgrade notes
 
 - **Environment variables in scripts:** pre/post-processor scripts no longer see the
   environment K6UI was started with, so `__ENV.NAME` is `undefined` in them. To give
   scripts a variable, name it when you start K6UI:
   `K6UI_SCRIPT_ENV=API_TOKEN,BASE_URL npm start`. Proxy settings, certificates and
-  `K6_*` options still reach k6 as before.
+  `K6_*` options still reach k6 as before. (#65)
 
 ### Added
 
@@ -28,13 +32,11 @@ All notable changes to K6UI are listed here. The format follows
   production, a `{{variable}}` that would be sent as plain text, no pass/fail goal), each with
   its button to the place that fixes it; with a problem among them the button reads **Run
   anyway**. **Run test** under the *Before you run* checklist starts straight away, without
-  the window.
-
+  the window. (#67)
 - **A `k6ui` command:** after `npm link` in the cloned folder (or `npm install -g
   github:zackyantoleo/K6UI`), typing `k6ui` in any terminal starts K6UI. `--port`, `--host`,
   `--version` and `--help` work; a port that is taken or a bad option gets a plain message
-  and a non-zero exit code. `npm start` and the `PORT` / `HOST` variables work as before.
-
+  and a non-zero exit code. `npm start` and the `PORT` / `HOST` variables work as before. (#68)
 - **Start at a set time:** Load & goals has a *When to start* card. Switch on *Wait for a
   set time*, pick a date and time (up to 7 days ahead), press Run Test, and the first
   request goes out at that time. Until then Run & Results shows *Waiting for the start
@@ -43,33 +45,33 @@ All notable changes to K6UI are listed here. The format follows
   more than 7 days away, or a server without k6 is refused when you press Run, not at the
   start time. `POST /api/run` takes an optional `startAt` (epoch milliseconds) and sends
   `waiting` events until k6 starts. The time is not saved in the project and the
-  generated script is unchanged.
+  generated script is unchanged. (#66)
 
 ### Changed
 
 - **No usage statistics:** runs start k6 with `--no-usage-report`, as Send once
-  already did, so K6UI no longer sends k6's anonymous usage statistics to Grafana Labs.
+  already did, so K6UI no longer sends k6's anonymous usage statistics to Grafana Labs. (#65)
 - **Sharing on a network:** the start warning for `HOST=0.0.0.0` and a new README
   section, "Sharing K6UI on a network", say what a shared K6UI does not have: no
   sign-in, no limit on VUs or duration, tests that reach the machine's own loopback
   services and internal network, scripts that read the environment variables named
-  in `K6UI_SCRIPT_ENV`, no DNS rebinding check and no HTTPS.
+  in `K6UI_SCRIPT_ENV`, no DNS rebinding check and no HTTPS. (#65)
 - **README:** new screenshots of the current interface (request tabs, near-black
   theme, version in the sidebar), a *Check before you run* section with the run
   window and a scheduled start, the request record limit, and the `k6ui` command in
-  the feature list and project structure.
+  the feature list and project structure. (#69)
 
 ### Security
 
 - **No framing by other sites:** every response sends a `Content-Security-Policy`
   (`frame-ancestors 'none'`; only K6UI's own scripts, styles and server) and
   `X-Frame-Options: DENY`. Before, another site could show K6UI in a frame, where its
-  requests count as K6UI's own, and trick a click on Run or Send once.
+  requests count as K6UI's own, and trick a click on Run or Send once. (#65)
 - **Scripts no longer read your environment:** k6 starts with
   `--include-system-env-vars=false`, so `__ENV` holds only the variables named in
   `K6UI_SCRIPT_ENV`, in a run and in Send once. Before, the scripts of a project file
   from someone else could read every environment variable of the shell K6UI was
-  started from (cloud keys, tokens) and send them anywhere.
+  started from (cloud keys, tokens) and send them anywhere. (#65)
 
 ## [1.2.0] - 2026-12-03
 
@@ -189,7 +191,8 @@ code. It covers HTTP and gRPC requests, global variables and headers,
 pre-processor and post-processor scripts, cURL import, a live log, and a baseline
 of characterization tests.
 
-[Unreleased]: https://github.com/zackyantoleo/K6UI/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/zackyantoleo/K6UI/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zackyantoleo/K6UI/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/zackyantoleo/K6UI/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/zackyantoleo/K6UI/compare/v1...v1.1.0
 [1.0.0]: https://github.com/zackyantoleo/K6UI/releases/tag/v1
