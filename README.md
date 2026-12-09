@@ -220,6 +220,16 @@ npm start
 
 Open http://localhost:3000. `PORT=8080 npm start` picks another port. Pre/post-processor scripts read no environment variables unless you name them: `K6UI_SCRIPT_ENV=API_TOKEN npm start` (see [Security](#security)).
 
+**Start it with one word.** From the cloned folder, `npm link` puts a `k6ui` command on your `PATH`, so from then on you type `k6ui` in any terminal:
+
+```bash
+npm link          # once, in the K6UI folder
+k6ui              # starts K6UI at http://localhost:3000
+k6ui --port 8080  # another port (--host, --version and --help work too)
+```
+
+Or install it straight from GitHub, without cloning: `npm install -g github:zackyantoleo/K6UI`. Remove it with `npm uninstall -g k6ui`. To update a linked clone, `git pull` and `npm install`; the command keeps pointing at the folder.
+
 Your first test, in Simple mode:
 
 1. **Build Flow**: add requests, or start from the *Log in, then use the token* template, a cURL command or an import.
@@ -373,7 +383,7 @@ To check, the K6UI server asks the GitHub API for the latest release (`https://a
 K6UI_UPDATE_CHECK=0 npm start
 ```
 
-For an email on each release instead, open the repository on GitHub and choose **Watch → Custom → Releases**. To update a clone: `git pull`, `npm install`, then start K6UI again.
+For an email on each release instead, open the repository on GitHub and choose **Watch → Custom → Releases**. To update a clone: `git pull`, `npm install`, then start K6UI again. To update a GitHub install: run `npm install -g github:zackyantoleo/K6UI` again.
 
 ## Security
 
