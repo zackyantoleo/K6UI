@@ -109,6 +109,19 @@
           </ul>
         </div>
       </nav>
+      <!-- A notice when a newer release is out (update-notice.js), and the running version,
+           which opens the About page in either mode (about.js). -->
+      <footer class="sidebar-foot">
+        <div class="update-notice" id="update-notice" role="status" hidden>
+          <p><strong id="update-notice-version">A new K6UI</strong> is available.</p>
+          <a class="update-notice-link" id="update-notice-link" target="_blank" rel="noopener noreferrer">What's new</a>
+          <button type="button" class="update-notice-dismiss" id="update-notice-dismiss" title="Dismiss until a newer release">Dismiss</button>
+        </div>
+        <button type="button" class="app-version" id="app-version">
+          <span id="app-version-number">K6UI</span>
+          <span class="app-version-about">About</span>
+        </button>
+      </footer>
     </aside>
 
     <!-- ── Workspace ─────────────────────────────────────────── -->
@@ -602,6 +615,56 @@
           <div id="tab-live" class="results-tab-panel hidden" role="tabpanel" aria-labelledby="results-tab-live">
             <div class="live-log-toolbar"><p>What k6 printed while it ran, as it printed it. The 1,500 most recent lines are kept.</p><button type="button" class="btn ghost sm" id="clear-live-log">Clear log</button></div>
             <pre id="log-output" class="log-block" tabindex="0" aria-label="Live k6 output"></pre>
+          </div>
+        </section>
+
+        <!-- VIEW: About (about.js), opened from the version at the bottom of the sidebar.
+             Every link's address comes from LINKS in js/shared/links.js (data-link). -->
+        <section id="view-about" class="view hidden">
+          <div class="about">
+            <div class="about-intro">
+              <p class="about-name">K6UI</p>
+              <p class="about-tagline">Build k6 load tests in a UI. The real k6 binary still runs them.</p>
+              <p class="about-by">Made by <a data-link="creator" target="_blank" rel="noopener noreferrer">Zackyanto</a></p>
+            </div>
+
+            <section class="form-card about-card" aria-labelledby="about-version-title">
+              <h3 id="about-version-title">Version</h3>
+              <dl class="about-facts">
+                <div><dt>K6UI</dt><dd id="about-version">Checking…</dd></div>
+                <div>
+                  <dt>Updates</dt>
+                  <dd><span id="about-update" data-tone="muted">Checking…</span>
+                    <a class="about-update-link" id="about-update-link" target="_blank" rel="noopener noreferrer" hidden>What's new</a></dd>
+                </div>
+                <div><dt>k6</dt><dd id="about-k6">Checking…</dd></div>
+              </dl>
+            </section>
+
+            <section class="form-card about-card" aria-labelledby="about-links-title">
+              <h3 id="about-links-title">Links</h3>
+              <ul class="about-links">
+                <li><a data-link="repository" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></li>
+                <li><a data-link="readme" target="_blank" rel="noopener noreferrer">README</a></li>
+                <li><a data-link="releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+                <li><a data-link="changelog" target="_blank" rel="noopener noreferrer">Changelog</a></li>
+                <li><a data-link="newIssue" target="_blank" rel="noopener noreferrer">Report an issue</a></li>
+              </ul>
+            </section>
+
+            <section class="form-card about-card" aria-labelledby="about-license-title">
+              <h3 id="about-license-title">License</h3>
+              <p>K6UI is free software under the <a data-link="license" target="_blank" rel="noopener noreferrer">GNU AGPL, version 3 only</a>. If you change it and let other people use your version over a network, you must offer them its source code under the same license.</p>
+              <p>Commercial licenses, to use K6UI under terms other than the AGPL, are available from the copyright holder.</p>
+              <p class="note">Copyright © 2026 Zackyanto</p>
+            </section>
+
+            <section class="form-card about-card" aria-labelledby="about-privacy-title">
+              <h3 id="about-privacy-title">Your data</h3>
+              <p>K6UI runs locally, and your projects stay on your machine. The tests you run reach only the servers you point them at. The only call K6UI itself makes to the internet is the update check; start K6UI with <code>K6UI_UPDATE_CHECK=0</code> to turn it off.</p>
+            </section>
+
+            <p class="note about-trademarks">k6 and Grafana are trademarks of Grafana Labs. K6UI is an independent project and is not affiliated with or endorsed by Grafana Labs.</p>
           </div>
         </section>
 

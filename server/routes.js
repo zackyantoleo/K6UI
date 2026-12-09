@@ -8,6 +8,7 @@ import { importJmx } from "./importer/jmx/index.js";
 import { startK6Run } from "./k6-runner.js";
 import { SendOnceError, sendOnce } from "./send-once.js";
 import { createSseWriter } from "./sse-writer.js";
+import { createUpdateChecker } from "./update-check.js";
 import { readOutcomeResults } from "../public/js/shared/outcomes.js";
 import { readLiveOutcomeThresholdResults, readOutcomeThresholdResults } from "../public/js/shared/outcome-thresholds.js";
 import { readRaceResult } from "../public/js/shared/race.js";
@@ -29,6 +30,16 @@ apiRouter.get("/k6-status", (_req, res) => {
       res.json({ installed: true, version: String(stdout).trim() });
     }
   });
+});
+
+// GET /api/update — the running K6UI version and whether a newer release is out:
+// { current, latest, available, url } (url = the release page). update-check.js asks the
+// GitHub API at most once a day, never with K6UI_UPDATE_CHECK=0; a failed check is
+// { available: false }, never an error.
+const updateChecker = createUpdateChecker();
+apiRouter.get("/update", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(await updateChecker.check());
 });
 
 // POST /api/generate — generate a k6 script from the UI configuration.

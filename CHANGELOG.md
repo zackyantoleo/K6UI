@@ -14,13 +14,6 @@ All notable changes to K6UI are listed here. The format follows
   `K6UI_SCRIPT_ENV=API_TOKEN,BASE_URL npm start`. Proxy settings, certificates and
   `K6_*` options still reach k6 as before.
 
-### Added
-
-- **License notices:** a `NOTICE` file (copyright, AGPL-3.0-only, commercial
-  licenses, the k6 / Grafana trademark note), a `REUSE.toml` that declares the
-  copyright and license of every file (with the license text in `LICENSES/`), and a
-  `.mailmap` that shows the author's commit identities as one.
-
 ### Changed
 
 - **No usage statistics:** runs start k6 with `--no-usage-report`, as Send once
@@ -42,6 +35,31 @@ All notable changes to K6UI are listed here. The format follows
   `K6UI_SCRIPT_ENV`, in a run and in Send once. Before, the scripts of a project file
   from someone else could read every environment variable of the shell K6UI was
   started from (cloud keys, tokens) and send them anywhere.
+
+## [1.2.0] - 2026-12-03
+
+Everything since `v1.1.0` (pull requests #61 and #63).
+
+### Upgrade notes
+
+- **Update check:** the K6UI server now asks the GitHub API, at most once a day,
+  whether a newer release is out. It is the only call to the internet the server
+  makes itself: one GET with `User-Agent: K6UI/<version>`, nothing about your
+  projects or tests. Start K6UI with `K6UI_UPDATE_CHECK=0` to turn it off. (#63)
+
+### Added
+
+- **Update notice:** the sidebar shows the running version and, when a newer
+  release is out, a notice you can dismiss. The server asks the GitHub API at most
+  once a day; `K6UI_UPDATE_CHECK=0` turns it off. (#63)
+- **About page:** click the version at the bottom of the sidebar (Simple or
+  Advanced) for what K6UI is, who made it, the K6UI and k6 versions, whether an
+  update is out, links to the repository, releases and issues, the license and what
+  leaves your machine. (#63)
+- **License notices:** a `NOTICE` file (copyright, AGPL-3.0-only, commercial
+  licenses, the k6 / Grafana trademark note), a `REUSE.toml` that declares the
+  copyright and license of every file (with the license text in `LICENSES/`), and a
+  `.mailmap` that shows the author's commit identities as one. (#61)
 
 ## [1.1.0] - 2026-11-25
 
@@ -136,5 +154,7 @@ code. It covers HTTP and gRPC requests, global variables and headers,
 pre-processor and post-processor scripts, cURL import, a live log, and a baseline
 of characterization tests.
 
+[Unreleased]: https://github.com/zackyantoleo/K6UI/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/zackyantoleo/K6UI/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/zackyantoleo/K6UI/compare/v1...v1.1.0
 [1.0.0]: https://github.com/zackyantoleo/K6UI/releases/tag/v1
