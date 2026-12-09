@@ -65,12 +65,46 @@ function readState() {
   return { flow, form, shape, goal, goals: { ...thresholds, outcomeTargets } };
 }
 
+// The checklist of run-summary.js for the forms as typed (also read by the Run Test confirmation).
+export function readRunChecks(start = readStartTime()) {
+  const state = readState();
+  return { state, ...preRunChecks({ flow: state.flow, goals: state.goals, start }) };
+}
+
+// One checklist row; `onAction` runs when its button (the place that fixes it) is pressed.
+export function checkItem(item, onAction) {
+  const row = document.createElement('li');
+  row.className = `prerun-item ${item.tone}`;
+  row.dataset.check = item.key;
+  const icon = document.createElement('span');
+  icon.className = 'prerun-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = ICONS[item.tone];
+  const body = document.createElement('div');
+  body.className = 'prerun-text';
+  const sentence = document.createElement('p');
+  const status = document.createElement('span');
+  status.className = 'sr-only';
+  status.textContent = item.tone === 'ok' ? 'OK: ' : item.tone === 'bad' ? 'Problem: ' : 'Check: ';
+  sentence.append(status, item.text);
+  body.append(sentence);
+  if (item.action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn ghost sm';
+    button.textContent = item.action.label;
+    button.addEventListener('click', onAction);
+    body.append(button);
+  }
+  row.append(icon, body);
+  return row;
+}
+
 export function renderRunCheck() {
   const list = $('#prerun-checklist');
   if (!list) return;
-  const state = readState();
   const start = readStartTime();
-  const { facts, items } = preRunChecks({ flow: state.flow, goals: state.goals, start });
+  const { state, facts, items } = readRunChecks(start);
 
   $('#prerun-requests').textContent = facts.requests
     ? `${facts.requests} will run${facts.off ? ` · ${facts.off} off` : ''}`
@@ -89,34 +123,7 @@ export function renderRunCheck() {
       : `${startTimeText(start.startAt)} (in ${waitText(start.startAt - Date.now())})`;
   $('#prerun-headline').textContent = checklistHeadline(items);
 
-  list.replaceChildren();
-  for (const item of items) {
-    const row = document.createElement('li');
-    row.className = `prerun-item ${item.tone}`;
-    row.dataset.check = item.key;
-    const icon = document.createElement('span');
-    icon.className = 'prerun-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = ICONS[item.tone];
-    const body = document.createElement('div');
-    body.className = 'prerun-text';
-    const sentence = document.createElement('p');
-    const status = document.createElement('span');
-    status.className = 'sr-only';
-    status.textContent = item.tone === 'ok' ? 'OK: ' : item.tone === 'bad' ? 'Problem: ' : 'Check: ';
-    sentence.append(status, item.text);
-    body.append(sentence);
-    if (item.action) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn ghost sm';
-      button.textContent = item.action.label;
-      button.addEventListener('click', () => runAction(item.action));
-      body.append(button);
-    }
-    row.append(icon, body);
-    list.append(row);
-  }
+  list.replaceChildren(...items.map(item => checkItem(item, () => runAction(item.action))));
 }
 
 // Called once at startup.

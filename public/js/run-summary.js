@@ -43,7 +43,7 @@ export function looksLikeTestHost(host) {
 }
 
 // {{name}} of a global variable → its value (other names stay as written).
-function resolveGlobals(value, variables) {
+export function resolveGlobals(value, variables) {
   const globals = new Map();
   for (const row of variables || []) {
     const name = globalVariableName(row?.key);
@@ -171,6 +171,16 @@ export function checklistHeadline(items) {
   const open = items.filter(item => item.tone !== 'ok').length;
   if (!open) return `All ${items.length} checks look fine`;
   return `${plural(open, 'thing')} to look at`;
+}
+
+// The checklist items the Run Test confirmation lists: only the open ones (warn, bad), in order.
+export function openChecks(items = []) {
+  return items.filter(item => item.tone === 'warn' || item.tone === 'bad');
+}
+
+// The confirmation's primary button: a problem that is not fixed makes running a deliberate choice.
+export function runButtonLabel(items = []) {
+  return items.some(item => item.tone === 'bad') ? 'Run anyway' : 'Run test';
 }
 
 // ── After the run ───────────────────────────────────────────────

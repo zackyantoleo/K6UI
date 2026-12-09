@@ -810,6 +810,59 @@
     </div>
   </div>
 </div>
+<!-- ── Run confirmation modal ───────────────────────────────── -->
+<div id="run-confirm-modal" class="modal-overlay hidden">
+  <div class="modal run-confirm" role="dialog" aria-modal="true" aria-labelledby="run-confirm-title" aria-describedby="run-confirm-lede run-confirm-checks-title">
+    <h3 id="run-confirm-title">Run this test?</h3>
+    <p id="run-confirm-lede" class="note">Check what will be sent. Nothing goes out until you confirm.</p>
+    <div class="run-confirm-body">
+    <dl class="run-confirm-stats">
+      <div class="run-confirm-stat run-confirm-total">
+        <dt>Total requests <button data-help="iteration"></button></dt>
+        <dd id="run-confirm-total" class="run-confirm-value">—</dd>
+        <dd id="run-confirm-total-note" class="run-confirm-hint"></dd>
+      </div>
+      <div class="run-confirm-stat">
+        <dt>Endpoints</dt>
+        <dd id="run-confirm-endpoint-count" class="run-confirm-value">—</dd>
+        <dd id="run-confirm-endpoint-hint" class="run-confirm-hint"></dd>
+      </div>
+      <div class="run-confirm-stat">
+        <dt>Most users at once</dt>
+        <dd id="run-confirm-peak" class="run-confirm-value">—</dd>
+        <dd id="run-confirm-mode" class="run-confirm-hint"></dd>
+      </div>
+      <div class="run-confirm-stat">
+        <dt>Duration</dt>
+        <dd id="run-confirm-duration" class="run-confirm-value">—</dd>
+        <dd id="run-confirm-start" class="run-confirm-hint"></dd>
+      </div>
+    </dl>
+    <section class="run-confirm-block" aria-labelledby="run-confirm-load-title">
+      <h4 id="run-confirm-load-title">Load profile</h4>
+      <p id="run-confirm-sentence" class="run-confirm-sentence"></p>
+      <svg id="run-confirm-chart" class="load-chart" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="load-axis" aria-hidden="true"><span id="run-confirm-axis-start">0s</span><span id="run-confirm-axis-end"></span></div>
+    </section>
+    <section class="run-confirm-block" aria-labelledby="run-confirm-base-title">
+      <h4 id="run-confirm-base-title">Base URL</h4>
+      <ul id="run-confirm-bases" class="run-confirm-bases"></ul>
+    </section>
+    <section class="run-confirm-block" aria-labelledby="run-confirm-endpoints-title">
+      <h4 id="run-confirm-endpoints-title">Endpoints</h4>
+      <ul id="run-confirm-endpoints" class="run-confirm-endpoints"></ul>
+    </section>
+    </div>
+    <section id="run-confirm-checks" class="run-confirm-checks" aria-labelledby="run-confirm-checks-title" hidden>
+      <h4 id="run-confirm-checks-title"></h4>
+      <ul id="run-confirm-check-list" class="prerun-checklist"></ul>
+    </section>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="run-confirm-cancel">Cancel</button>
+      <button type="button" class="btn primary" data-icon="play" id="run-confirm-go">Run test</button>
+    </div>
+  </div>
+</div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

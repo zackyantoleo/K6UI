@@ -225,7 +225,7 @@ Your first test, in Simple mode:
 1. **Build Flow**: add requests, or start from the *Log in, then use the token* template, a cURL command or an import.
 2. **Test data** (optional): global variables, shared headers and CSV data files, used as `{{name}}`.
 3. **Load & goals**: pick Smoke, Load, Stress, Race burst or Custom, then set pass/fail goals such as p95 and error rate.
-4. **Run & Results**: check *Before you run*, click **Run Test**, and read the verdict.
+4. **Run & Results**: check *Before you run*, click **Run Test**, look over the window that shows the total requests, endpoints, base URL and load profile, confirm with **Run test**, and read the verdict.
 
 Click **View Script** at any point to see the k6 script that will run.
 

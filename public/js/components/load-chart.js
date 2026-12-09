@@ -124,6 +124,22 @@ export function loadSentence(form, shape, { goal = 'custom', requests = 0, raceR
   return goal === 'smoke' ? `${text} If anything fails here, fix it before adding load.` : text;
 }
 
+// The short figures under the chart: { mode, peak, total, axisStart, axisEnd } as text.
+// `form` = a load form or a project's `load`, `model` = loadShape() (null = nothing to
+// draw yet), `goal` = the chosen goal (smoke, load, stress, race, custom).
+export function loadFigures(form, model, goal = 'custom') {
+  return {
+    mode: GOAL_NAMES[goal] || MODE_NAMES[form.mode] || '—',
+    peak: model ? plural(model.peak, 'user') : '—',
+    total: !model ? '—' : model.sends ? 'One round'
+      : model.open ? `Up to ${formatDuration(model.total)}` : formatDuration(model.total),
+    axisStart: form.mode === 'race' ? 'T0' : '0s',
+    axisEnd: !model ? ''
+      : model.sends ? (model.last ? `T0 + ${model.last} ms` : 'every VU at T0')
+        : model.open ? 'until every iteration is done' : formatDuration(model.total),
+  };
+}
+
 // ── DOM adapter ──────────────────────────────────────────────────
 
 // The goal chosen under "What do you want to find out?" (presentation only).
@@ -200,7 +216,8 @@ function drawSends(model, lines) {
   return [...lines, shape('line', 'stage', { x1: DOT_INSET, x2: DOT_INSET, y1: HEADROOM, y2: HEIGHT }), ...dots];
 }
 
-function draw(chart, model) {
+// Draw a shape from loadShape() into an <svg> (null = the empty grid). Shared with the run confirmation.
+export function drawLoadChart(chart, model) {
   const lines = [0, 0.5, 1].map(level => {
     const y = HEIGHT - 1 - level * (HEIGHT - HEADROOM);
     return shape('line', 'grid', { x1: 0, x2: WIDTH, y1: y, y2: y });
@@ -228,20 +245,18 @@ export function initLoadChart() {
     const form = readLoadForm();
     const shaped = loadShape(form, form.mode === 'race' ? readVariables() : []);
     const model = shaped?.problem ? null : shaped;
-    draw(chart, model);
+    drawLoadChart(chart, model);
     const goal = chosenGoal();
     const requests = $$('#reqs-main .req-card .request-enabled').filter(input => input.checked).length;
     $('#load-shape-summary').textContent = model
       ? loadSentence(form, model, { goal, requests, raceRequest: form.mode === 'race' ? raceRequestName() : '' })
       : shaped?.problem || 'Enter a duration such as 30s or 5m to see what will happen.';
-    $('#load-peak').textContent = model ? plural(model.peak, 'user') : '—';
-    $('#load-total').textContent = !model ? '—' : model.sends ? 'One round'
-      : model.open ? `Up to ${formatDuration(model.total)}` : formatDuration(model.total);
-    $('#load-mode-name').textContent = GOAL_NAMES[goal] || MODE_NAMES[form.mode] || '—';
-    $('#load-axis-start').textContent = form.mode === 'race' ? 'T0' : '0s';
-    $('#load-axis-end').textContent = !model ? ''
-      : model.sends ? (model.last ? `T0 + ${model.last} ms` : 'every VU at T0')
-        : model.open ? 'until every iteration is done' : formatDuration(model.total);
+    const figures = loadFigures(form, model, goal);
+    $('#load-peak').textContent = figures.peak;
+    $('#load-total').textContent = figures.total;
+    $('#load-mode-name').textContent = figures.mode;
+    $('#load-axis-start').textContent = figures.axisStart;
+    $('#load-axis-end').textContent = figures.axisEnd;
   }
   // Goals and opened projects set values from code, which fires no input event.
   function schedule() {

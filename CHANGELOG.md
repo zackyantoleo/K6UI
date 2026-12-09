@@ -16,6 +16,20 @@ All notable changes to K6UI are listed here. The format follows
 
 ### Added
 
+- **A check before every run:** pressing **Run Test** (the top bar or the results toolbar) now
+  opens a window with what is about to be sent: the total number of
+  requests, how many endpoints and which base URLs, the load profile (most users at once,
+  duration, a chart) and when it starts. **Run test** starts the run; Cancel, Escape or a click
+  outside leaves everything as it was. A timed test cannot know its total in advance, so it
+  reads *Up to about N* when the users pause between requests and *Not fixed* when they do
+  not; iterations and race burst runs show the exact number. Nothing is sent until you confirm,
+  and nothing is saved in the project.
+  Above its buttons the window lists what *Before you run* would flag (a target that may be
+  production, a `{{variable}}` that would be sent as plain text, no pass/fail goal), each with
+  its button to the place that fixes it; with a problem among them the button reads **Run
+  anyway**. **Run test** under the *Before you run* checklist starts straight away, without
+  the window.
+
 - **Start at a set time:** Load & goals has a *When to start* card. Switch on *Wait for a
   set time*, pick a date and time (up to 7 days ahead), press Run Test, and the first
   request goes out at that time. Until then Run & Results shows *Waiting for the start

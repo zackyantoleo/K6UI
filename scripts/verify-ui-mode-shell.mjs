@@ -1124,6 +1124,7 @@ try {
       ['done', { code: 99, outcome: 'threshold-failed', summary }],
     ]);
     await page.locator('#results-run-btn').click();
+    await page.locator('#run-confirm-go').click();
     await page.waitForFunction(() => document.querySelector('#run-state').textContent === 'TARGETS NOT MET');
     assert.equal(await page.locator('#run-verdict-title').textContent(), 'Failed: a goal was missed');
     assert.match(await page.locator('#run-verdict-detail').textContent(), /^✓ 95% within 500 ms · ✕ less than 1% failed · 1,446 requests/);
