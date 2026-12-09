@@ -54,6 +54,10 @@ All notable changes to K6UI are listed here. The format follows
   sign-in, no limit on VUs or duration, tests that reach the machine's own loopback
   services and internal network, scripts that read the environment variables named
   in `K6UI_SCRIPT_ENV`, no DNS rebinding check and no HTTPS.
+- **README:** new screenshots of the current interface (request tabs, near-black
+  theme, version in the sidebar), a *Check before you run* section with the run
+  window and a scheduled start, the request record limit, and the `k6ui` command in
+  the feature list and project structure.
 
 ### Security
 

@@ -15,11 +15,11 @@ No JavaScript from scratch, and every test is a plain k6 script you can take to 
 [![Dependencies: 2](https://img.shields.io/badge/dependencies-2-2dd4bf)](package.json)
 [![No build step](https://img.shields.io/badge/build_step-none-555)](#tech-stack)
 
-[Quick start](#quick-start) · [Features](#features) · [Race burst](#race-burst-test-race-conditions) · [Performance](#performance) · [How it works](#how-it-works) · [Security](#security)
+[Quick start](#quick-start) · [Features](#features) · [Check before you run](#check-before-you-run) · [Race burst](#race-burst-test-race-conditions) · [Performance](#performance) · [How it works](#how-it-works) · [Security](#security)
 
 <br>
 
-<img src="docs/images/build-flow.jpg" alt="K6UI Build Flow in Simple mode: a Log in request with method, URL, headers and body, and the Variables you can use panel" width="100%">
+<img src="docs/images/build-flow.jpg" alt="K6UI Build Flow in Simple mode: a Log in request with method and URL, tabs for Headers, Body, Checks, Extract, Save CSV, Outcomes, Scripts and Settings, and the Variables you can use panel" width="100%">
 
 </div>
 
@@ -75,7 +75,7 @@ export default function () {
 
 **Postman-like editor**
 
-URL, headers and body per request, arranged into one flow. *Send once* fires a single request, and a click on a JSON value turns it into `{{token}}` for later requests.
+Method and URL on top, then tabs for headers, body, checks, extraction and more, arranged into one flow. *Send once* fires a single request, and a click on a JSON value turns it into `{{token}}` for later requests.
 
 </td>
 <td width="33%" valign="top">
@@ -116,15 +116,61 @@ Import a cURL command, a k6 script or a JMeter `.jmx`. The generated k6 script r
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+**A check before every run**
+
+Before anything is sent, a window shows the total requests, the endpoints, the base URL and the load profile, plus anything *Before you run* would flag.
+
+</td>
+<td valign="top">
+
+**Start at a set time**
+
+Pick a date and time up to 7 days ahead. K6UI holds the run and starts k6 then, not before.
+
+</td>
+<td valign="top">
+
+**One command**
+
+`npm link` once and `k6ui` starts it from any terminal, with `--port` and `--host` when you need them.
+
+</td>
+</tr>
 </table>
 
 ### Build like Postman, run with k6
 
 <img src="docs/images/send-once.jpg" alt="Send once: the response of a Log in request above the editor, with data.token clickable and {{token}} listed under From responses" width="100%">
 
-1. Fill in the URL, headers and body, then press **Send once**. The request goes out through real k6 (1 VU × 1 iteration), exactly as it would in a run: global variables, the first CSV row, group headers and the pre-processor included.
+1. Fill in the method and URL, then the **Headers** and **Body** tabs, and press **Send once**. The request goes out through real k6 (1 VU × 1 iteration), exactly as it would in a run: global variables, the first CSV row, group headers and the pre-processor included.
 2. Click a field in the JSON response. K6UI writes the selector for you: `data.token`.
 3. `{{token}}` is now a variable for every request after it. The **Variables you can use** panel shows each variable and where it comes from.
+
+The other tabs of a request hold the rest of its settings: **Checks**, **Extract**, **Save CSV**, **Outcomes**, **Scripts** and **Settings**. A dot or a count on a tab shows it has something in it.
+
+### Check before you run
+
+<img src="docs/images/run-confirm.jpg" alt="The Run this test? window: up to about 154 requests, 2 endpoints, 10 users at most, 20 seconds starting right away, a load profile chart, and the base URL http://localhost:8080" width="100%">
+
+Pressing **Run Test** opens a window with what is about to be sent, and nothing goes out until you press **Run test** in it:
+
+- **Total requests.** Iterations and race burst runs show the exact number. A timed test reads *Up to about N* when users pause between requests, and *Not fixed* when they do not.
+- **Endpoints and base URLs**, so a test aimed at the wrong environment shows up before it starts.
+- **The load profile**: most users at once, duration, when it starts, and a chart.
+- **What *Before you run* would flag**: a target that may be production, a `{{variable}}` that would be sent as plain text, no pass/fail goal. Each has a button to the place that fixes it, and the run button then reads **Run anyway**.
+
+Cancel, Escape or a click outside the window leaves everything as it was.
+
+<details>
+<summary><b>Start a test at a set time</b></summary>
+<br>
+<img src="docs/images/scheduled-start.jpg" alt="Load and goals, When to start card: Wait for a set time before the first request is on, Start at 10 December 2026 09:00 in Asia/Jakarta, with a note on when the first request goes out" width="100%">
+
+Under *When to start* in Load & goals, switch on *Wait for a set time* and pick a date and time, up to 7 days ahead. **Run Test** then holds the run until that moment. Keep K6UI open in that tab: closing it or stopping K6UI cancels the run. The start time is not saved in the project and does not change the generated script.
+</details>
 
 ### A verdict for the PM, the details for the engineer
 
@@ -132,7 +178,7 @@ Import a cURL command, a k6 script or a JMeter `.jmx`. The generated k6 script r
 
 - The first sentence says whether the test passed or failed, and which goals were met.
 - p95, error rate, requests per second and virtual users update every second while the test runs.
-- Open any request in full (headers and bodies) and copy it as cURL. **Hide secrets** redacts passwords, Bearer tokens and cookies inside k6, before anything leaves the script.
+- Open any recorded request in full (headers and bodies) and copy it as cURL. The newest 500 are kept by default; set your own limit (up to 10,000) under *Before you run → Keep a copy of requests*. **Hide secrets** redacts passwords, Bearer tokens and cookies inside k6, before anything leaves the script.
 - Download the report as one HTML file (no scripts, prints to PDF) or as JSON.
 
 <details>
@@ -145,7 +191,7 @@ Import a cURL command, a k6 script or a JMeter `.jmx`. The generated k6 script r
 
 Hundreds of virtual users fire in the same millisecond. Use it to test double-spend holes, or stock that runs over during a flash sale: bugs that a normal load test never shows.
 
-<img src="docs/images/race-burst.jpg" alt="Load and goals with Race burst selected: which request races, 10 virtual users, all at the same moment, and a chart with every VU at T0" width="100%">
+<img src="docs/images/race-burst.jpg" alt="Load and goals with Race burst selected: Create order is the request that races, 10 virtual users, all at the same moment, and a chart with every VU at T0" width="100%">
 
 ```text
         █ earlier requests (log in)    ▒ warm-up    · wait    │ T0    █ race request
@@ -280,6 +326,7 @@ Switching never changes what runs or what is saved; the choice is remembered in 
 <summary><b>Run, results and reports</b></summary>
 
 - **Script generation**: view & copy the generated k6 script; it can also be run standalone outside the UI.
+- **Confirm before a run**: **Run Test** first shows the total requests, endpoints, base URLs, load profile and start time, with the *Before you run* warnings; nothing is sent until you confirm (see [Check before you run](#check-before-you-run)).
 - **Run & monitor**: k6 runs on the server; a verdict in plain words, key figures that update every second, live log streaming, a per-request detail table (filter by errors/URL, sort by any column, Copy as cURL), and an automatic metrics summary.
 - **Save to CSV**: after a request, add a row to a CSV file of the run, for example `order_number` and `Bearer {{token}}` of every order that was created ("only when its extracted values were found" leaves out failed ones). After the run, **Run & Results** offers each file as a download or as a data file for a later run (such as a redeem flow that reads the orders). The rows stay in the browser tab only, never on the server, but they can hold tokens: treat the file like a password.
 - **Download the run report**: after a run (or after you stop one), **Run & Results → Download report** saves one HTML page with the verdict, key figures, targets, checks, test setup, every k6 metric, and every recorded request with its payload and response (headers and bodies; turn on request recording under Run & Results → Requests first); it opens in any browser and prints to PDF. **JSON** saves the same report as data, with the full k6 summary. Global variables, data file rows, saved CSV values and the raw k6 output are left out; payloads and responses stay in (redacted only with "Hide secrets"), so treat the file like a password.
@@ -334,12 +381,14 @@ The browser never sends load itself: every request to the system under test come
 | **Dependencies** | Two: `express` and `acorn` (to read imported k6 scripts) |
 | **Load engine** | The real k6 binary, HTTP and gRPC |
 | **Live numbers** | k6's REST API, streamed to the browser over Server-Sent Events |
-| **Tests** | 70 files: `node:test`, runs with real k6, and Playwright browser checks |
+| **Tests** | 85 files: `node:test`, runs with real k6, and Playwright browser checks |
 
 <details>
 <summary><b>Project structure</b></summary>
 
 ```
+bin/k6ui.js             The k6ui command (npm link or npm install -g)
+
 server/                 Express backend
 ├── index.js            Server entry point
 ├── routes.js           API endpoints
