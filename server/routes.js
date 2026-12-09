@@ -6,8 +6,11 @@ import { generateScript } from "./generator/index.js";
 import { ScriptImportError, importK6Script } from "./importer/index.js";
 import { importJmx } from "./importer/jmx/index.js";
 import { startK6Run } from "./k6-runner.js";
+import { K6_NOT_FOUND } from "./k6-process.js";
 import { SendOnceError, sendOnce } from "./send-once.js";
 import { createSseWriter } from "./sse-writer.js";
+import { waitForStart } from "./start-wait.js";
+import { startProblem } from "../public/js/shared/schedule.js";
 import { createUpdateChecker } from "./update-check.js";
 import { readOutcomeResults } from "../public/js/shared/outcomes.js";
 import { readLiveOutcomeThresholdResults, readOutcomeThresholdResults } from "../public/js/shared/outcome-thresholds.js";
@@ -21,15 +24,15 @@ const liveSummary = counts => ({
   metrics: Object.fromEntries(Object.entries(counts || {}).map(([key, count]) => [key, { count }])),
 });
 
+// The text `k6 version` prints, or null when k6 is not there (or does not answer in 5 s).
+const k6Version = () => new Promise((resolve) => {
+  execFile("k6", ["version"], { timeout: 5000 }, (err, stdout) => resolve(err ? null : String(stdout).trim()));
+});
+
 // GET /api/k6-status — check whether the k6 binary is available on the server.
-apiRouter.get("/k6-status", (_req, res) => {
-  execFile("k6", ["version"], (err, stdout) => {
-    if (err) {
-      res.json({ installed: false });
-    } else {
-      res.json({ installed: true, version: String(stdout).trim() });
-    }
-  });
+apiRouter.get("/k6-status", async (_req, res) => {
+  const version = await k6Version();
+  res.json(version === null ? { installed: false } : { installed: true, version });
 });
 
 // GET /api/update — the running K6UI version and whether a newer release is out:
@@ -103,12 +106,24 @@ function raceLabels(meta) {
 
 // Load tests running at once (two tabs may each run one). A run takes its place before k6
 // starts and gives it back when k6 has exited (onEnd), so a stopped run still counts
-// until its process is gone. One more is a 429.
+// until its process is gone. One more is a 429. A run that waits for its start time
+// (`startAt`) holds its place while it waits, so it is sure to start at that time.
 export const MAX_RUNS = 2;
 let runningRuns = 0;
 
+// 429 when every place is taken; true when it answered.
+function refuseWhenFull(res) {
+  if (runningRuns < MAX_RUNS) return false;
+  res.status(429).json({ error: `${MAX_RUNS} tests are already running. Stop one, or wait for it to finish.` });
+  return true;
+}
+
 // POST /api/run — run a k6 test and stream live output via Server-Sent Events.
-// Emitted events: status, log, req-log, req-log-skipped, export, metrics, error, done (see k6-runner.js);
+// Body: the configuration, plus `startAt` (epoch ms, optional): wait until then before k6
+// starts. A start time in the past or more than 7 days away is a 400 and no k6 on the
+// server is a 503, both before the stream, so neither shows up hours later.
+// Emitted events: waiting (only with startAt: { startAt, remainingMs } about every second,
+// until k6 starts), status, log, req-log, req-log-skipped, export, metrics, error, done (see k6-runner.js);
 // `done` also has `outcomes` when a request has outcome rules (public/js/shared/outcomes.js readOutcomeResults),
 // `outcomeThresholds` when outcome targets are set (public/js/shared/outcome-thresholds.js), and `race` in
 // race burst mode (public/js/shared/race.js readRaceResult: how many VUs were late, and every VU's
@@ -117,10 +132,22 @@ let runningRuns = 0;
 // Before the stream: 400 / 413 for the configuration, 429 while MAX_RUNS tests run. k6 output lines
 // that come faster than the browser reads them are left out and counted (sse-writer.js).
 apiRouter.post("/run", async (req, res) => {
-  if (runningRuns >= MAX_RUNS) {
-    res.status(429).json({ error: `${MAX_RUNS} tests are already running. Stop one, or wait for it to finish.` });
-    return;
-  }
+  if (refuseWhenFull(res)) return;
+
+  // Kill the k6 process if the client closes the connection (UI Stop, tab
+  // closed), and end a wait for the start time. Listen on the response: `req`
+  // "close" has already fired once the JSON body was read, so it never reports a
+  // later disconnect. Attached before any await so a disconnect during start-up is
+  // not missed.
+  let run = null;
+  let clientClosed = false;
+  const waiting = new AbortController();
+  res.on("close", () => {
+    clientClosed = true;
+    waiting.abort();
+    run?.stop();
+  });
+
   let script;
   const meta = {};
   try {
@@ -130,7 +157,23 @@ apiRouter.post("/run", async (req, res) => {
     return;
   }
 
-  // Taken before the first await, so two requests at once cannot both get the last place.
+  const startAt = req.body?.startAt ?? null;
+  if (startAt !== null) {
+    const problem = startProblem(startAt, Date.now());
+    if (problem) {
+      res.status(400).json({ error: problem });
+      return;
+    }
+    // Asked now, not at the start time: a missing k6 should not show up hours later.
+    if ((await k6Version()) === null) {
+      if (!clientClosed) res.status(503).json({ error: K6_NOT_FOUND });
+      return;
+    }
+    // The await above let another run take the last place.
+    if (clientClosed || refuseWhenFull(res)) return;
+  }
+
+  // Taken with no await since the check above, so two requests at once cannot both get the last place.
   runningRuns += 1;
   let released = false;
   const release = () => {
@@ -145,18 +188,19 @@ apiRouter.post("/run", async (req, res) => {
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders?.();
 
-  // Kill the k6 process if the client closes the connection (UI Stop, tab
-  // closed). Listen on the response: `req` "close" has already fired once the
-  // JSON body was read, so it never reports a later disconnect. Attached before
-  // the await so a disconnect during start-up is not missed.
-  let run = null;
-  let clientClosed = false;
-  res.on("close", () => {
-    clientClosed = true;
-    run?.stop();
-  });
-
   try {
+    if (startAt !== null) {
+      const reached = await waitForStart(startAt, {
+        signal: waiting.signal,
+        onTick: (remainingMs) => write("waiting", { startAt, remainingMs }),
+      });
+      if (!reached) {
+        // The client left during the wait: k6 was never started.
+        release();
+        res.end();
+        return;
+      }
+    }
     run = await startK6Run(script, {
       onEvent: (event, data) => {
         // Outcome rules: `done` also carries what each label counted (from the summary).

@@ -27,6 +27,8 @@ export const GLOSSARY = Object.freeze({
     'Every virtual user runs the whole flow a set number of times, then stops. Total runs = virtual users × iterations.'),
   maxDuration: entry('traffic', 'Max duration',
     'A safety limit: k6 stops the test if it is still running after this long, so a stuck run cannot go on forever.'),
+  startAt: entry('traffic', 'Start at a set time',
+    'The test waits until the time you pick before it sends the first request, so it can run at night or outside office hours without you pressing Run then. K6UI does the waiting, so keep it open in this tab: closing the tab or stopping K6UI cancels the run, and a computer that sleeps starts it late. The time uses your browser\'s time zone, and it applies to this run only: it is not saved in the project.'),
   pause: entry('traffic', 'Wait after a request (think time)',
     'A pause after the request, like a real person reading the page before the next click. Without it every virtual user sends requests as fast as it can, which is far more load than real people create. The default is 1 second.'),
   smoke: entry('traffic', 'Smoke test',

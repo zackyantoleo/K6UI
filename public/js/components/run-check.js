@@ -11,6 +11,8 @@ import { readFlowVariables } from './variables-panel.js';
 import { chosenGoal, loadSentence, loadShape, raceRequestName, readLoadForm, readVariables } from './load-chart.js';
 import { readThresholdFields } from './pass-fail-goals.js';
 import { checklistHeadline, goalTexts, preRunChecks } from '../run-summary.js';
+import { readStartTime } from './start-time.js';
+import { startProblem, startTimeText, waitText } from '../shared/schedule.js';
 
 const ICONS = { ok: '✓', warn: '!', bad: '✕' };
 // Load & goals, at one goal card ("Choose Load test" in What to do next).
@@ -67,7 +69,8 @@ export function renderRunCheck() {
   const list = $('#prerun-checklist');
   if (!list) return;
   const state = readState();
-  const { facts, items } = preRunChecks({ flow: state.flow, goals: state.goals });
+  const start = readStartTime();
+  const { facts, items } = preRunChecks({ flow: state.flow, goals: state.goals, start });
 
   $('#prerun-requests').textContent = facts.requests
     ? `${facts.requests} will run${facts.off ? ` · ${facts.off} off` : ''}`
@@ -81,6 +84,9 @@ export function renderRunCheck() {
     ? facts.hosts.slice(0, 3).join(', ') + (facts.hosts.length > 3 ? ` and ${facts.hosts.length - 3} more` : '')
     : 'Known only during the run';
   $('#prerun-goals').textContent = goalTexts(state.goals).join(', ') || 'None';
+  $('#prerun-start').textContent = !start.on ? 'Right away'
+    : startProblem(start.startAt) ? 'Pick a start time'
+      : `${startTimeText(start.startAt)} (in ${waitText(start.startAt - Date.now())})`;
   $('#prerun-headline').textContent = checklistHeadline(items);
 
   list.replaceChildren();

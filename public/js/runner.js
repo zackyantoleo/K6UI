@@ -20,6 +20,8 @@ import { chosenGoal } from './components/load-chart.js';
 import { goalResults, metricCards, nextSteps, perRequestRows, runFigures, verdictText } from './run-summary.js';
 import { renderNextSteps, renderPerRequest, renderResultCards, resetOverview } from './result-overview.js';
 import { renderRunCheck, runAction } from './components/run-check.js';
+import { readStartTime } from './components/start-time.js';
+import { startProblem, startTimeText, waitText } from './shared/schedule.js';
 
 // The Errors tab keeps this many entries (the most recent).
 const MAX_ERRORS = 500;
@@ -30,6 +32,9 @@ let runStartedAt = null;
 let elapsedTimer = null;
 let lastElapsedMs = 0;
 let stopRequested = false;
+// The run is waiting for its start time (`startAt`): the server has not started k6 yet,
+// so there is no elapsed time and nothing was sent. Ends with the first event that is not `waiting`.
+let waiting = false;
 // Set by `done`: a `metrics` event after it (none should come) never replaces the final values.
 let runFinished = false;
 // The latest live `metrics` event: the figures of a run that was stopped before `done`.
@@ -87,17 +92,18 @@ export function setRunning(running) {
   }
 }
 
-function setVerdict({ status, title, detail, mark }) {
+// `label` replaces the badge text of the state (the waiting run is `running`, read as WAITING).
+function setVerdict({ status, title, detail, mark, label }) {
   verdictState = { status, title, detail };
   const verdict = $('#run-verdict');
   verdict.className = `run-verdict ${status}`;
   setText('#run-verdict-title', title);
   setText('#run-verdict-detail', detail);
   setText('#run-verdict .verdict-mark', mark);
-  const stateLabel = {
+  const stateLabel = label ?? ({
     idle: '', running: 'RUNNING', passed: 'PASSED',
     'threshold-failed': 'TARGETS NOT MET', failed: 'FAILED', aborted: 'STOPPED',
-  }[status] ?? status.toUpperCase();
+  }[status] ?? status.toUpperCase());
   setText('#run-state', stateLabel);
   $('#run-state').className = `run-state-badge ${status}`;
 }
@@ -285,7 +291,39 @@ function finishRun(data) {
   setVerdict({ status, ...words, mark });
 }
 
+// The verdict while the run waits for its start time. Minutes, not seconds: the badge is a
+// live region, and a text that changes every second would be read out every second.
+function waitingVerdict(remainingMs) {
+  return {
+    status: 'running', label: 'WAITING', mark: '…',
+    title: 'Waiting for the start time',
+    detail: `The first request goes out in ${waitText(remainingMs)}. Nothing has been sent yet. Keep K6UI open in this tab: closing it cancels the run.`,
+  };
+}
+
+function showWaiting(data) {
+  if (!waiting) return;
+  const next = waitingVerdict(Number(data?.remainingMs));
+  if (next.detail !== verdictState.detail) setVerdict(next);
+}
+
+// k6 is starting: the clock of the run starts now, not when Run was pressed.
+function leaveWaiting() {
+  if (!waiting) return;
+  waiting = false;
+  const began = new Date();
+  if (lastRun) lastRun.startedAt = began;
+  setText('#run-started', began.toLocaleString([], { dateStyle: 'medium', timeStyle: 'medium' }));
+  startElapsedTimer();
+  setVerdict({ status: 'running', ...verdictText({ status: 'running' }), mark: '…' });
+}
+
 function handleSSE(event, data) {
+  if (event === 'waiting') {
+    showWaiting(data);
+    return;
+  }
+  leaveWaiting();
   if (event === 'log') appendLog(data.line);
   else if (event === 'status') appendLog(`[${data.message}]\n`);
   else if (event === 'error') {
@@ -352,16 +390,34 @@ export async function runTest() {
     return;
   }
 
+  // "When to start" is a choice about this run: it goes in the request body, never in the project.
+  const start = readStartTime();
+  const startProblemText = start.on ? startProblem(start.startAt) : '';
+  if (startProblemText) {
+    alert(startProblemText);
+    return;
+  }
+
   const goal = chosenGoal();
   navigate('results');
   resetRunWorkspace(config);
   $('#prerun').open = false;
   activateResultsTab('overview');
-  setVerdict({ status: 'running', ...verdictText({ status: 'running' }), mark: '…' });
   const started = new Date();
   lastRun = { config, goal, startedAt: started, summary: null, exitCode: null };
-  setText('#run-started', started.toLocaleString([], { dateStyle: 'medium', timeStyle: 'medium' }));
-  startElapsedTimer();
+  waiting = start.on;
+  if (waiting) {
+    // No clock yet: it starts when k6 does (leaveWaiting).
+    runStartedAt = null;
+    lastElapsedMs = 0;
+    setText('#run-started', `Waits until ${startTimeText(start.startAt)}`);
+    appendLog(`[Waiting until ${startTimeText(start.startAt)}: k6 has not started yet]\n`);
+    setVerdict(waitingVerdict(start.startAt - started.getTime()));
+  } else {
+    setVerdict({ status: 'running', ...verdictText({ status: 'running' }), mark: '…' });
+    setText('#run-started', started.toLocaleString([], { dateStyle: 'medium', timeStyle: 'medium' }));
+    startElapsedTimer();
+  }
   setRunning(true);
   stopRequested = false;
   runFinished = false;
@@ -371,7 +427,7 @@ export async function runTest() {
     const response = await fetch('/api/run', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(config),
+      body: JSON.stringify(start.on ? { ...config, startAt: start.startAt } : config),
       signal: abortCtrl.signal,
     });
     if (!response.ok) {
@@ -407,6 +463,7 @@ export async function runTest() {
   } finally {
     // Stopped, interrupted, or a stream that ended without `done`: live counts stay, marked as such.
     if (!runFinished) markOutcomeResultsStopped();
+    waiting = false;
     stopElapsedTimer();
     setRunning(false);
     abortCtrl = null;
@@ -416,10 +473,21 @@ export async function runTest() {
 export function stopTest() {
   if (!abortCtrl) return;
   stopRequested = true;
+  const cancelled = waiting;
+  waiting = false;
   abortCtrl.abort();
   stopElapsedTimer();
-  addError('Run stopped by the user.');
-  setVerdict({ status: 'aborted', ...renderReading('aborted'), mark: '■' });
+  if (cancelled) {
+    // Stopped before the start time: no k6 ever ran, so there is nothing to read.
+    addError('The scheduled run was cancelled before it started.');
+    setVerdict({
+      status: 'aborted', mark: '■', title: 'Cancelled: the test had not started yet',
+      detail: 'You stopped it before the start time, so no request was sent.',
+    });
+  } else {
+    addError('Run stopped by the user.');
+    setVerdict({ status: 'aborted', ...renderReading('aborted'), mark: '■' });
+  }
   setRunning(false);
 }
 

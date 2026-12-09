@@ -6,6 +6,18 @@ All notable changes to K6UI are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Start at a set time:** Load & goals has a *When to start* card. Switch on *Wait for a
+  set time*, pick a date and time (up to 7 days ahead), press Run Test, and the first
+  request goes out at that time. Until then Run & Results shows *Waiting for the start
+  time* and no k6 process exists; *Before you run* lists the start time, and Stop cancels
+  the wait. K6UI does the waiting, so the tab must stay open. A start time in the past, one
+  more than 7 days away, or a server without k6 is refused when you press Run, not at the
+  start time. `POST /api/run` takes an optional `startAt` (epoch milliseconds) and sends
+  `waiting` events until k6 starts. The time is not saved in the project and the
+  generated script is unchanged.
+
 ## [1.2.0] - 2026-12-03
 
 Everything since `v1.1.0` (pull requests #61 and #63).
