@@ -6,6 +6,7 @@
 // `metrics` events and the recorded request records. Nothing is sent to the server.
 import { describeIssue, globalVariableName, requestLabel, skipReason, variableIssues } from './variables.js';
 import { text } from './shared/basics.js';
+import { startProblem, startTimeText, waitText } from './shared/schedule.js';
 
 const plural = (count, noun, many = `${noun}s`) => `${count} ${count === 1 ? noun : many}`;
 const number = value => (value == null || value === '' || Number.isNaN(Number(value)) ? null : Number(value));
@@ -102,7 +103,8 @@ export function goalTexts({ p95 = '', errorRate = '', outcomeTargets = 0 } = {})
 // The checklist before a run. state: { flow, goals: { p95, errorRate, outcomeTargets } }
 // → [{ key, tone: 'ok' | 'warn' | 'bad', text, action? { label, kind, value } }]
 // action.kind: 'view' (navigate), 'request' (show that request), 'goal' (pick a load goal).
-export function preRunChecks({ flow, goals = {} } = {}) {
+// `start` = { on, startAt }: "When to start" as typed (absent or off = right away).
+export function preRunChecks({ flow, goals = {}, start = null, now = Date.now() } = {}) {
   const facts = flowFacts(flow);
   const items = [];
 
@@ -152,6 +154,14 @@ export function preRunChecks({ flow, goals = {} } = {}) {
       action: { label: 'Set goals', kind: 'view', value: 'sla' } });
   } else {
     items.push({ key: 'goals', tone: 'ok', text: `${plural(goalCount, 'pass/fail goal')} ${goalCount === 1 ? 'is' : 'are'} set.` });
+  }
+
+  if (start?.on) {
+    const problem = startProblem(start.startAt, now);
+    items.push(problem
+      ? { key: 'start', tone: 'bad', text: problem, action: { label: 'Set the start time', kind: 'view', value: 'load' } }
+      : { key: 'start', tone: 'ok',
+        text: `The first request waits until ${startTimeText(start.startAt)} (in ${waitText(start.startAt - now)}). Keep K6UI open in this tab until then.` });
   }
   return { facts, items };
 }

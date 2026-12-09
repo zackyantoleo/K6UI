@@ -64,7 +64,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible {
 }
 
 /* ── Form controls ───────────────────────────────────────────── */
-input[type="text"], input[type="number"], input[type="search"], input:not([type]), select, textarea {
+input[type="text"], input[type="number"], input[type="search"], input[type="datetime-local"], input:not([type]), select, textarea {
   background: var(--surface-3);
   border: 1px solid var(--border);
   color: var(--text); border-radius: var(--radius-sm);

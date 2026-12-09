@@ -14,6 +14,18 @@ All notable changes to K6UI are listed here. The format follows
   `K6UI_SCRIPT_ENV=API_TOKEN,BASE_URL npm start`. Proxy settings, certificates and
   `K6_*` options still reach k6 as before.
 
+### Added
+
+- **Start at a set time:** Load & goals has a *When to start* card. Switch on *Wait for a
+  set time*, pick a date and time (up to 7 days ahead), press Run Test, and the first
+  request goes out at that time. Until then Run & Results shows *Waiting for the start
+  time* and no k6 process exists; *Before you run* lists the start time, and Stop cancels
+  the wait. K6UI does the waiting, so the tab must stay open. A start time in the past, one
+  more than 7 days away, or a server without k6 is refused when you press Run, not at the
+  start time. `POST /api/run` takes an optional `startAt` (epoch milliseconds) and sends
+  `waiting` events until k6 starts. The time is not saved in the project and the
+  generated script is unchanged.
+
 ### Changed
 
 - **No usage statistics:** runs start k6 with `--no-usage-report`, as Send once

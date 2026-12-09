@@ -371,6 +371,19 @@
               </dl>
             </section>
           </div>
+          <section class="form-card load-start" id="load-start" aria-labelledby="load-start-title">
+            <div class="label-row"><h3 id="load-start-title">When to start</h3><button data-help="startAt"></button></div>
+            <div class="field">
+              <label class="toggle-label"><input type="checkbox" id="start-later" /> Wait for a set time before the first request</label>
+              <span class="field-note">Off: the test starts when you press Run.</span>
+            </div>
+            <div class="field hidden" id="start-at-field">
+              <label for="start-at">Start at <span class="muted-label" id="start-at-zone">your browser's time zone</span></label>
+              <input type="datetime-local" id="start-at" />
+              <span class="field-note" id="start-at-note" role="status" aria-live="polite"></span>
+              <span class="field-note">Keep K6UI open in this tab until then: closing the tab or stopping K6UI cancels the run, and a computer that sleeps starts it late. The run holds one of the two test places while it waits.</span>
+            </div>
+          </section>
           </div>
 
           <section class="view-block" id="load-block-goals" data-block="sla" aria-labelledby="load-goals-title">
@@ -447,6 +460,7 @@
                 <div><dt>Requests</dt><dd id="prerun-requests">—</dd></div>
                 <div><dt>Target</dt><dd id="prerun-target">—</dd></div>
                 <div><dt>Goals</dt><dd id="prerun-goals">—</dd></div>
+                <div><dt>Starts</dt><dd id="prerun-start">Right away</dd></div>
                 <div class="prerun-wide"><dt>What will happen</dt><dd id="prerun-load">—</dd></div>
               </dl>
               <ul id="prerun-checklist" class="prerun-checklist" aria-label="Checks before the run"></ul>
