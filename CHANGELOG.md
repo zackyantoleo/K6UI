@@ -30,6 +30,11 @@ All notable changes to K6UI are listed here. The format follows
   anyway**. **Run test** under the *Before you run* checklist starts straight away, without
   the window.
 
+- **A `k6ui` command:** after `npm link` in the cloned folder (or `npm install -g
+  github:zackyantoleo/K6UI`), typing `k6ui` in any terminal starts K6UI. `--port`, `--host`,
+  `--version` and `--help` work; a port that is taken or a bad option gets a plain message
+  and a non-zero exit code. `npm start` and the `PORT` / `HOST` variables work as before.
+
 - **Start at a set time:** Load & goals has a *When to start* card. Switch on *Wait for a
   set time*, pick a date and time (up to 7 days ahead), press Run Test, and the first
   request goes out at that time. Until then Run & Results shows *Waiting for the start
