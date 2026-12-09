@@ -75,7 +75,9 @@ export async function startK6Run(script, { onEvent, onEnd, metricsIntervalMs = M
   }
 
   const apiPort = await freePort().catch(() => null);
-  const args = ["run", "--summary-export", summaryPath];
+  // --no-usage-report: k6 would otherwise send its anonymous usage statistics to
+  // Grafana Labs on every run, unseen behind K6UI's Run button (Send once never did).
+  const args = ["run", "--no-usage-report", "--summary-export", summaryPath];
   if (apiPort) args.push("--address", `127.0.0.1:${apiPort}`);
   args.push(folder.path);
   const { child, flushOutput } = spawnK6(args, { cwd: folder.dir, onLine: handleOutputLine });

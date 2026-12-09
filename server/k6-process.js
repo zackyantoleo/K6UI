@@ -6,6 +6,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLineSplitter } from "./line-splitter.js";
+import { scriptEnvArgs } from "./script-env.js";
 
 export const K6_NOT_FOUND = "k6 was not found on the server. Make sure k6 is installed (https://k6.io/docs/get-started/installation/).";
 
@@ -23,12 +24,15 @@ export async function createScriptFolder(prefix, fileName, script) {
   return { dir, path: join(dir, fileName), remove };
 }
 
-// Starts `command` (k6) with `args` in `cwd`. Every line of stdout and stderr goes
-// to onLine, up to `maxBytes` of output in all (later output is not read; a line cut
-// there is handed over as it is). Call flushOutput() once the process has closed:
-// it hands over a last line that has no "\n".
+// Starts `command` (k6) with `args` in `cwd`. `args` starts with the subcommand
+// (`run`); the script environment arguments go right after it (script-env.js), so a
+// script reads only the environment variables K6UI_SCRIPT_ENV names, whoever starts
+// k6. Every line of stdout and stderr goes to onLine, up to `maxBytes` of output in
+// all (later output is not read; a line cut there is handed over as it is). Call
+// flushOutput() once the process has closed: it hands over a last line that has no "\n".
 export function spawnK6(args, { cwd, onLine, maxBytes = Infinity, command = "k6" }) {
-  const child = spawn(command, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+  const [subcommand, ...rest] = args;
+  const child = spawn(command, [subcommand, ...scriptEnvArgs(), ...rest], { cwd, stdio: ["ignore", "pipe", "pipe"] });
   let readBytes = 0;
   const outputs = [child.stdout, child.stderr].map((stream) => {
     const lines = createLineSplitter(onLine);
