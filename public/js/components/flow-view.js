@@ -84,7 +84,7 @@ export function buildFlowView() {
   const layout = document.createElement('div');
   layout.className = 'flow-layout';
   const zone = buildZone('main', 'Main Scenario', 'Repeated per VU', 'badge-loop',
-    'Every virtual user runs these requests in order, again and again, for as long as the test lasts.');
+    'Each user repeats these in order until the test ends.');
   // The variables panel comes before the zone: it sits above the list on narrow
   // screens and in Advanced, beside it on wide Simple screens (flow.css).
   layout.append(
@@ -138,8 +138,7 @@ function buildZone(ctx, title, badgeText, badgeClass, descHTML) {
   const groupsTitle = document.createElement('strong');
   groupsTitle.textContent = 'Request groups';
   const groupsHint = document.createElement('small');
-  groupsHint.textContent = 'Optional. Share headers between requests, or run some only on a condition. '
-    + 'Put a request in a group with its ⋯ → Group, or drag it into the group\'s band in the list above.';
+  groupsHint.textContent = 'Optional. Share headers or a run condition. Add a request with its ⋯ → Group.';
   groupsIntro.append(groupsTitle, groupsHint);
   const addGroup = document.createElement('button');
   addGroup.type = 'button';

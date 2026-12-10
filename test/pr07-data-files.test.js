@@ -35,7 +35,7 @@ test('Data files is one block of the Test data page: Simple step 2, and its own 
 test('the block warns that the rows are saved in the project and in the script, and takes dropped files', () => {
   const block = dataFilesBlock();
   assert.match(block, /class="data-files-warning" role="note"/);
-  assert.match(block, /saved inside the project file and written into the generated script/);
+  assert.match(block, /saved in the project and the script/);
   assert.match(block, /passwords or tokens/);
   assert.match(block, /id="data-files-list"/);
   assert.match(block, /class="df-drop" id="data-files-drop"/);

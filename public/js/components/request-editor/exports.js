@@ -9,10 +9,9 @@ export function createExportsPanel() {
   exportsSection.className = 'exports-section';
   const exportsHint = document.createElement('p');
   exportsHint.className = 'ext-hint';
-  exportsHint.append('After this request, add a row to a CSV file. Download it from Run & Results, or use it as a data file in a later run. ');
   const outcomeCode = document.createElement('code');
   outcomeCode.textContent = `{{${OUTCOME_VARIABLE}}}`;
-  exportsHint.append(outcomeCode, ' is the response label of this request (Checks › Response labels).');
+  exportsHint.append(outcomeCode, ' is this request\'s response label.');
   const exportsList = document.createElement('div');
   exportsList.className = 'exports-list';
   const addExport = document.createElement('button');

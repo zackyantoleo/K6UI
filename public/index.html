@@ -21,7 +21,7 @@
       <div class="menu-wrap">
         <button type="button" class="btn quiet sm menu-btn" data-icon="import" id="import-menu-btn" aria-controls="import-menu">Import</button>
         <div class="menu" id="import-menu" role="menu" aria-label="Import" hidden>
-          <button type="button" class="menu-item" role="menuitem" id="import-curl-btn"><strong>A cURL command</strong><span>Adds one request, for example from "Copy as cURL" in your browser's DevTools.</span></button>
+          <button type="button" class="menu-item" role="menuitem" id="import-curl-btn"><strong>A cURL command</strong><span>Adds one request, e.g. from DevTools "Copy as cURL".</span></button>
           <button type="button" class="menu-item" role="menuitem" id="import-k6-btn"><strong>A k6 script or JMeter test plan</strong><span>A .js or .jmx file. Replaces the whole project.</span></button>
         </div>
       </div>
@@ -137,16 +137,13 @@
 
         <!-- VIEW: Request Flow -->
         <section id="view-flow" class="view">
-          <p class="view-hint">
-            Arrange the requests k6 will run. Type <code>{{</code> in a URL, header, or body
-            to insert a variable: a global variable, a data file column, or a value taken from an earlier response.
-          </p>
+          <p class="view-hint">The requests each user sends, top to bottom.</p>
           <section id="advanced-notice" class="advanced-notice" data-ui-only="simple" aria-labelledby="advanced-notice-title" hidden>
             <h3 id="advanced-notice-title">Advanced settings configured</h3>
             <p class="advanced-notice-intro"></p>
             <ul class="advanced-notice-list"></ul>
             <p class="advanced-notice-skipped" hidden></p>
-            <p class="advanced-notice-foot">Switching between Simple and Advanced changes only the layout, never what runs. Open a request to review its settings.</p>
+            <p class="advanced-notice-foot">Switching modes changes only the layout, never what runs.</p>
           </section>
           <!-- First run (an empty project): where to start. -->
           <section id="flow-empty-state" class="flow-first" aria-labelledby="flow-first-title">
@@ -159,7 +156,7 @@
                 <strong>A cURL command</strong><span>Paste "Copy as cURL" from DevTools or your API docs.</span>
               </button>
               <button id="empty-template-login" type="button" class="first-start">
-                <strong>Template: log in, then use the token</strong><span>Two requests: the second one sends the token the first one gets.</span>
+                <strong>Template: log in, then use the token</strong><span>Request 2 sends the token request 1 gets.</span>
               </button>
               <button id="empty-import-file" type="button" class="first-start">
                 <strong>A k6 or JMeter file</strong><span>Rebuild an existing test here.</span>
@@ -172,7 +169,7 @@
         <!-- VIEW: Test data. One page in Simple (step 2); in Advanced each block is
              its own category (Variables, Headers, Data files), see nav.js. -->
         <section id="view-data" class="view hidden">
-          <p class="view-hint" data-ui-only="simple">Values your requests reuse. Change one here and every request that uses it follows. Everything on this page is optional.</p>
+          <p class="view-hint" data-ui-only="simple">Values your requests reuse. All optional.</p>
 
           <section class="view-block" id="data-block-vars" data-block="vars" aria-labelledby="data-block-vars-title">
             <div class="view-block-head">
@@ -180,12 +177,13 @@
                 <button type="button" class="view-block-toggle" data-ui-only="simple" aria-expanded="true" aria-controls="data-block-vars-body">Variables</button>
                 <span data-ui-only="advanced">Variables</span>
               </h3>
+              <button data-help="variable"></button>
               <span class="view-block-sum" id="data-block-vars-sum"></span>
             </div>
             <div class="view-block-body" id="data-block-vars-body">
               <div id="global-vars-list"></div>
               <button type="button" id="add-global-var" class="btn ghost sm" data-icon="plus">Add Variable</button>
-              <p class="note">Use one as <code>{{name}}</code> in a URL, header, or body. Tip: put the server address in <code>{{base_url}}</code>, so moving to another environment is one change. Names use letters, digits, and underscores, and do not start with a digit.</p>
+              <p class="note">Use as <code>{{name}}</code>. Tip: keep the server address in <code>{{base_url}}</code>.</p>
             </div>
           </section>
 
@@ -201,7 +199,7 @@
             <div class="view-block-body" id="data-block-headers-body">
               <div id="global-headers-list"></div>
               <button type="button" id="add-global-header" class="btn ghost sm" data-icon="plus">Add Header</button>
-              <p class="note">Sent with every request, such as <code>Accept</code> or <code>Authorization: Bearer {{token}}</code>. A request's own header with the same name wins (names are not case-sensitive).</p>
+              <p class="note">Sent with every request, e.g. <code>Authorization: Bearer {{token}}</code>.</p>
             </div>
           </section>
 
@@ -215,10 +213,7 @@
               <span class="view-block-sum" id="data-block-datafiles-sum"></span>
             </div>
             <div class="view-block-body" id="data-block-datafiles-body">
-              <p class="data-files-warning" role="note">
-                The rows are saved inside the project file and written into the generated script.
-                If a file holds passwords or tokens, treat both of them as secrets.
-              </p>
+              <p class="data-files-warning" role="note">Rows are saved in the project and the script: treat passwords or tokens in them as secrets.</p>
               <div id="data-files-list"></div>
               <div class="df-drop" id="data-files-drop">
                 <p class="df-drop-title" id="data-files-drop-title">Drag a .csv file here</p>
@@ -227,10 +222,9 @@
                   <button type="button" class="btn ghost sm" id="add-data-file">Paste CSV text</button>
                   <input type="file" id="data-file-input" accept=".csv,.tsv,.txt,text/csv,text/plain" multiple hidden />
                 </div>
-                <p class="note">Each iteration reads one row, so users do not all log in as the same person. A column becomes <code>{{column_name}}</code>. Up to 5 MB per file, 10 MB in total.</p>
+                <p class="note">Each column becomes <code>{{column_name}}</code>. Max 5 MB per file, 10 MB total.</p>
                 <p class="df-drop-status" id="data-files-drop-status" role="status"></p>
               </div>
-              <p class="note">A value taken from a response with the same name as a column replaces the file's value for the requests after it.</p>
             </div>
           </section>
         </section>
@@ -238,8 +232,7 @@
         <!-- VIEW: Load & goals (Load Profile and Thresholds / SLA in Advanced) -->
         <section id="view-load" class="view hidden">
           <div class="view-block" id="load-block-load" data-block="load">
-          <p class="view-hint" data-ui-only="simple">Pick what you want to find out. The settings below start with values that fit it.</p>
-          <p class="view-hint" data-ui-only="advanced">Edit VUs, duration, stages, or iterations directly. The goals are optional starting points and ask before replacing custom values.</p>
+          <p class="view-hint" data-ui-only="advanced">Goals are optional presets; they ask before replacing your values.</p>
           <div class="load-goals" role="group" aria-labelledby="load-goal-title">
             <h3 class="load-goals-title" id="load-goal-title">What do you want to find out?</h3>
             <div class="load-goal-list" id="load-goal-list">
@@ -294,19 +287,19 @@
                 <div class="field">
                   <div class="label-row"><label for="max-duration">Max duration <span class="muted-label">e.g. 10m, 1h</span></label><button data-help="maxDuration"></button></div>
                   <input type="text" id="max-duration" value="1h" />
-                  <span class="field-note">Safety limit: k6 stops the test if it is still running after this long.</span>
+                  <span class="field-note">k6 stops the test after this long.</span>
                 </div>
               </div>
               <div id="load-race" class="load-race hidden">
                 <div class="field">
                   <div class="label-row"><label for="race-request">Which request races</label><button data-help="race"></button></div>
                   <select id="race-request"></select>
-                  <span class="field-note">The requests before it (logging in, for example) run first for every user. Then every user sends this one at its planned time.</span>
+                  <span class="field-note">Requests before it (e.g. log in) run first, then this one at the planned time.</span>
                 </div>
                 <div class="field" id="race-vus-field">
                   <div class="label-row"><label for="race-vus">Virtual Users (VUs)</label><button data-help="vu"></button></div>
                   <input type="text" id="race-vus" value="10" inputmode="numeric" autocomplete="off" spellcheck="false" />
-                  <span class="field-note" id="race-vus-note">Each VU runs the flow once. A number, or a global variable like <code>{{RACERS}}</code>.</span>
+                  <span class="field-note" id="race-vus-note">A number or a variable like <code>{{RACERS}}</code>. Each VU runs once.</span>
                 </div>
                 <div class="field">
                   <label for="race-timing">When they send</label>
@@ -323,7 +316,7 @@
                 <div class="field hidden" id="race-offsets-field">
                   <label for="race-offsets">Offsets <span class="muted-label">ms after T0, one per VU</span></label>
                   <input type="text" id="race-offsets" placeholder="0,1000,1000,1030" autocomplete="off" spellcheck="false" />
-                  <span class="field-note">Separated by commas: VU 1 sends at T0 + the first offset, and so on. A global variable like <code>{{T2_MS}}</code> works too.</span>
+                  <span class="field-note">Comma-separated, or a variable like <code>{{T2_MS}}</code>.</span>
                 </div>
                 <div class="race-advanced">
                   <div class="race-advanced-head">
@@ -335,11 +328,11 @@
                     <div class="field">
                       <div class="label-row"><label for="race-lead">Lead time <span class="muted-label">ms</span></label><button data-help="raceLead"></button></div>
                       <input type="text" id="race-lead" value="2000" inputmode="numeric" autocomplete="off" spellcheck="false" />
-                      <span class="field-note">T0 = when setup ends + this. It must cover starting the VUs and the requests before the race request; a VU that gets there later is reported as late.</span>
+                      <span class="field-note">T0 = setup end + this. Too short, and VUs arrive late.</span>
                     </div>
                     <div class="field">
-                      <label class="toggle-label"><input type="checkbox" id="race-warmup" checked /> Open the connection first (recommended)</label>
-                      <span class="field-note">Each VU sends a GET to the warm-up path on the race request's host before it waits, so the race request reuses an open connection. Any status is fine, and it still counts in the request total and the response times.</span>
+                      <div class="label-row"><label class="toggle-label"><input type="checkbox" id="race-warmup" checked /> Open the connection first (recommended)</label><button data-help="raceWarmup"></button></div>
+                      <span class="field-note">A GET to the warm-up path, so the race request reuses the connection.</span>
                     </div>
                     <div class="field" id="race-warmup-path-field">
                       <label for="race-warmup-path">Warm-up path</label>
@@ -352,7 +345,7 @@
                     <div class="field">
                       <div class="label-row"><label for="race-max-duration">Max duration <span class="muted-label">e.g. 10m, 1h</span></label><button data-help="maxDuration"></button></div>
                       <input type="text" id="race-max-duration" value="1h" />
-                      <span class="field-note">Safety limit: k6 stops the test if it is still running after this long.</span>
+                      <span class="field-note">k6 stops the test after this long.</span>
                     </div>
                   </div>
                 </div>
@@ -381,7 +374,7 @@
               <label for="start-at">Start at <span class="muted-label" id="start-at-zone">your browser's time zone</span></label>
               <input type="datetime-local" id="start-at" />
               <span class="field-note" id="start-at-note" role="status" aria-live="polite"></span>
-              <span class="field-note">Keep K6UI open in this tab until then: closing the tab or stopping K6UI cancels the run, and a computer that sleeps starts it late. The run holds one of the two test places while it waits.</span>
+              <span class="field-note">Keep this tab open until then; closing it cancels the run.</span>
             </div>
           </section>
           </div>
@@ -392,7 +385,7 @@
               <button data-help="threshold"></button>
               <span class="view-block-sum" id="load-goals-sum"></span>
             </div>
-            <p class="view-hint">The test is marked Failed when a goal you switched on is missed (k6 exits with code 99, so a CI pipeline can stop a release). 500 ms and 1% are common starting points for an API; ask your team for the real numbers.</p>
+            <p class="view-hint">The test fails when a goal you switched on is missed.</p>
             <div class="pass-goals" id="pass-goals">
               <div class="pass-goal" id="goal-p95-row">
                 <input type="checkbox" class="switch-input" id="goal-p95-on" aria-label="Use the response time goal" />
@@ -409,14 +402,14 @@
 
               <div class="outcome-targets" id="outcome-targets">
                 <div class="label-row outcome-targets-head"><h4 id="outcome-targets-title">Response label counts</h4><span class="tag-advanced">Advanced</span><button data-help="outcomeTarget"></button></div>
-                <p class="field-note">How many responses of a request may get one label of its outcome rules (a request's Checks tab, Response labels). The count is a number or a global variable such as <code>{{QUOTA}}</code>. A target on a request that does not run is not checked, and the results say so.</p>
+                <p class="field-note">Max responses with one label. A number or a variable like <code>{{QUOTA}}</code>.</p>
                 <div id="outcome-targets-list" class="outcome-targets-list" role="list" aria-labelledby="outcome-targets-title"></div>
               </div>
 
               <div class="menu-wrap add-goal">
                 <button type="button" class="btn ghost sm menu-btn" data-icon="plus" id="add-goal-btn" aria-controls="add-goal-menu">Add goal</button>
                 <div class="menu add-goal-menu" id="add-goal-menu" role="menu" aria-label="Add goal" hidden>
-                  <button type="button" class="menu-item" role="menuitem" id="add-outcome-target"><strong>Count of a response label <span class="tag-advanced">Advanced</span></strong><span>For example "success at most 100" in a race test.</span><span class="outcome-targets-empty" id="outcome-targets-empty">No request labels its responses yet: add rules under Response labels in a request's Checks tab first.</span></button>
+                  <button type="button" class="menu-item" role="menuitem" id="add-outcome-target"><strong>Count of a response label <span class="tag-advanced">Advanced</span></strong><span>For example "success at most 100" in a race test.</span><span class="outcome-targets-empty" id="outcome-targets-empty">Add Response labels in a request's Checks tab first.</span></button>
                 </div>
               </div>
             </div>
@@ -494,7 +487,7 @@
                     Hide secrets (Authorization, cookies, tokens, passwords)
                   </label>
                 </div>
-                <p>Off by default. URLs, headers, payloads, and response samples may contain sensitive data and are shown exactly as sent and received unless Hide secrets is on. They stay in this browser tab until the next run. Bodies are capped at 4 KB, and up to 50 records a second reach this page. Recording every request slows k6 under heavy load; record failed requests only or a sample there.</p>
+                <p>Records may contain secrets, shown as sent unless Hide secrets is on. Kept in this tab until the next run.</p>
               </section>
               <div class="prerun-run">
                 <button type="button" class="btn primary" data-icon="play" id="prerun-run-btn">Run test</button>
@@ -552,7 +545,7 @@
                 <summary>Every VU (<span id="run-race-record-count">0</span>)</summary>
                 <div class="req-log-wrap" tabindex="0" aria-label="Scrollable race records">
                   <table class="req-log-table run-race-table" aria-label="Race burst: one row per VU">
-                    <caption id="run-race-table-caption">Times in ms after T0, by the k6 clock (1 ms resolution): when each VU was planned to send, how early it reached the wait, when it sent, and how long the request took.</caption>
+                    <caption id="run-race-table-caption">Times in ms after T0, by the k6 clock.</caption>
                     <thead><tr id="run-race-head"></tr></thead>
                     <tbody id="run-race-rows"></tbody>
                   </table>
@@ -561,18 +554,14 @@
             </section>
             <section id="run-outcomes" class="run-outcomes" aria-labelledby="run-outcomes-title" hidden>
               <h3 id="run-outcomes-title">Outcomes</h3>
-              <p class="results-panel-hint">How many responses got each label of the request's outcome rules (Request › Checks › Response labels).</p>
+              <p class="results-panel-hint">Responses per label (Checks › Response labels).</p>
               <p id="run-outcomes-state" class="run-outcomes-state" hidden></p>
               <ul id="run-outcome-targets" class="run-outcome-targets" aria-label="Outcome targets" hidden></ul>
               <ul id="run-outcomes-list" class="run-outcomes-list"></ul>
             </section>
             <section id="run-exports" class="run-exports" aria-labelledby="run-exports-title" hidden>
               <h3 id="run-exports-title">Saved to CSV</h3>
-              <p class="run-exports-warning" role="note">
-                These rows come from responses and can hold tokens or other secrets. They are kept in this
-                browser tab only (not on the server) until the next run. Treat a downloaded file, or a project
-                that uses it as a data file, like a password.
-              </p>
+              <p class="run-exports-warning" role="note">May hold tokens or secrets. Kept in this tab until the next run; treat downloads like a password.</p>
               <ul id="run-exports-list" class="run-exports-list"></ul>
             </section>
             <details id="run-all-metrics" class="run-all-metrics" hidden>
@@ -602,7 +591,7 @@
             </div>
             <div class="req-log-wrap" tabindex="0" aria-label="Scrollable request results">
               <table class="req-log-table" aria-label="Recorded request results">
-                <caption>The <span id="req-log-limit">500</span> most recent request records, added while the test runs. Select a column heading to sort (ascending, descending, then arrival order). Activate a row to inspect its request and response: headers and bodies.</caption>
+                <caption>The <span id="req-log-limit">500</span> most recent records. Sort by a column; open a row for headers and bodies.</caption>
                 <thead>
                   <tr>
                     <th scope="col" data-sort-key="vu"><button type="button" class="req-sort-btn" data-sort="vu">VU<span class="req-sort-mark" aria-hidden="true"></span></button></th>
@@ -627,7 +616,7 @@
           </div>
 
           <div id="tab-live" class="results-tab-panel hidden" role="tabpanel" aria-labelledby="results-tab-live">
-            <div class="live-log-toolbar"><p>What k6 printed while it ran, as it printed it. The 1,500 most recent lines are kept.</p><button type="button" class="btn ghost sm" id="clear-live-log">Clear log</button></div>
+            <div class="live-log-toolbar"><p>k6 output as printed. Keeps the last 1,500 lines.</p><button type="button" class="btn ghost sm" id="clear-live-log">Clear log</button></div>
             <pre id="log-output" class="log-block" tabindex="0" aria-label="Live k6 output"></pre>
           </div>
         </section>
@@ -697,7 +686,7 @@
       <h3 id="glossary-title">Glossary</h3>
       <button type="button" class="row-remove" id="glossary-close" aria-label="Close the glossary">&times;</button>
     </div>
-    <p class="note">The terms K6UI uses, in plain words. The same text appears when you point at a <span class="help-btn help-btn-sample" aria-hidden="true">?</span> button.</p>
+    <p class="note">Every term in plain words, same as the <span class="help-btn help-btn-sample" aria-hidden="true">?</span> buttons.</p>
     <label class="sr-only" for="glossary-filter">Find a term</label>
     <input type="search" id="glossary-filter" placeholder="Find a term, e.g. p95" autocomplete="off" />
     <div id="glossary-list" class="glossary-list"></div>
@@ -771,11 +760,7 @@
 <div id="curl-modal" class="modal-overlay hidden">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="curl-modal-title">
     <h3 id="curl-modal-title">Import from cURL</h3>
-    <p class="note">
-      Paste a cURL command — e.g. from your browser's DevTools ("Copy as cURL")
-      or an API doc. The method, URL, headers, and body will replace this
-      request's current values.
-    </p>
+    <p class="note">Paste a cURL command. It replaces this request's method, URL, headers and body.</p>
     <textarea id="curl-input" placeholder="curl 'https://api.example.com/users' -H 'Accept: application/json'"></textarea>
     <div id="curl-error" class="curl-error hidden"></div>
     <div class="modal-actions">
@@ -789,10 +774,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="k6-import-title">
     <h3 id="k6-import-title">Import k6 script or JMeter test plan</h3>
     <div id="k6-import-form" class="modal-section">
-      <p class="note">
-        Paste a k6 script or a JMeter test plan, or choose a <code>.js</code> / <code>.jmx</code> file. The file is only read, never run.
-        Importing replaces the current project; anything K6UI cannot represent is listed afterwards.
-      </p>
+      <p class="note">Paste or choose a <code>.js</code> / <code>.jmx</code> file. It is read, never run, and replaces the current project.</p>
       <textarea id="k6-import-input" spellcheck="false" aria-label="k6 script or JMeter test plan" placeholder="import http from 'k6/http';&#10;import { check, sleep } from 'k6';&#10;&#10;export default function () {&#10;  http.get('https://test.k6.io');&#10;}"></textarea>
       <div>
         <button type="button" class="btn ghost sm" id="k6-import-pick">Choose .js or .jmx file…</button>

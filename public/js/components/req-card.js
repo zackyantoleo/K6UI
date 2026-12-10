@@ -185,12 +185,12 @@ const TABS = [
   },
   {
     id: 'exports', label: 'Save CSV', help: () => helpButton('saveCsv'),
-    about: 'Save values to a CSV file: download them after the run, or use them as test data in a later run.',
+    about: 'Add a row to a CSV file after this request; download it after the run.',
     inUse: (panel, saved) => (panel ? !!panel.querySelector('.export-block') : (saved.exports || []).some(item => item && typeof item === 'object')),
   },
   {
     id: 'settings', label: 'Settings', help: () => helpButton('pause'),
-    about: 'How long this virtual user waits after the request before the next one.',
+    about: 'How long this user waits before the next request.',
   },
 ];
 
