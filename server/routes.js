@@ -3,6 +3,7 @@ import express, { Router } from "express";
 import { execFile } from "node:child_process";
 
 import { generateScript } from "./generator/index.js";
+import { processorProblem } from "./generator/processors.js";
 import { ScriptImportError, importK6Script } from "./importer/index.js";
 import { importJmx } from "./importer/jmx/index.js";
 import { startK6Run } from "./k6-runner.js";
@@ -54,6 +55,27 @@ apiRouter.post("/generate", (req, res) => {
   } catch (err) {
     res.status(err.status || 400).json({ error: err.message });
   }
+});
+
+// POST /api/check-scripts — is each pre/post-processor script valid JavaScript, the way
+// the generator checks it (compiled, never run)? The page has no eval (see
+// security-headers.js), so the editor asks here while the person types.
+// Body: { scripts: [{ code, post }] } (post: a post-processor, which may use `res`).
+// Response: { results: [null | { message, line, column }] }, one per script, in order.
+export const MAX_CHECKED_SCRIPTS = 500;
+apiRouter.post("/check-scripts", (req, res) => {
+  const scripts = req.body?.scripts;
+  if (!Array.isArray(scripts) || scripts.length > MAX_CHECKED_SCRIPTS) {
+    res.status(400).json({ error: `Send { scripts: [{ code, post }] }, at most ${MAX_CHECKED_SCRIPTS} of them.` });
+    return;
+  }
+  res.set("Cache-Control", "no-store");
+  res.json({
+    results: scripts.map((item) => {
+      const code = typeof item?.code === "string" ? item.code : "";
+      return code.trim() ? processorProblem(code, item.post === true) : null;
+    }),
+  });
 });
 
 // POST /api/import-script — read a k6 script (never executed) into a UI configuration.

@@ -6,6 +6,23 @@ All notable changes to K6UI are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Syntax check for bodies and scripts:** while you type, the Body tab says whether a JSON
+  body is valid, and the Scripts tab whether each pre/post-processor is valid JavaScript.
+  A problem shows its line and column in plain words (for example "Remove the comma
+  before }"), with **Go to it** to put the cursor there. `{{variables}}` are allowed where a
+  JSON value goes. A body counts as JSON when its `Content-Type` says so, when it is a gRPC
+  message, or (with no `Content-Type`) when it starts with `{` or `[`. Scripts are checked
+  by the server (`POST /api/check-scripts`) the same way the generator checks them.
+  "Before you run" and the Run Test window list a body that is not valid JSON (to look at)
+  and a script that is not valid JavaScript (a problem: the test cannot start), each with a
+  button to the field. Only the syntax is checked, not what the code does when it runs.
+- **Line numbers in the body and script editors:** the line of a problem is marked in the
+  margin and across the editor, with a mark under its column. Lines no longer wrap in these
+  editors (scroll sideways for a long line), so each number matches one line of text.
+- An error in a pre/post-processor script now names its line and column.
+
 ## [1.3.0] - 2026-12-10
 
 Everything since `v1.2.0` (pull requests #65 to #69).

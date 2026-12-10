@@ -318,6 +318,55 @@ html[data-ui-mode="simple"] #reqs-main > .req-card:is([data-group-run="start"], 
 .headers-list:empty, .extractions-list:empty, .assertions-list:empty, .exports-list:empty,
 .outcome-rules-list:empty, .group-headers-list:empty { display: none; }
 .script-label { font-size: var(--text-sm); font-weight: 600; color: var(--text); margin-bottom: -4px; }
+/* Body and script editors (code-field.js): line numbers beside the textarea, the line of a
+   problem marked. The frame belongs to .code-field, so the numbers sit inside it. Lines
+   do not wrap and have a whole-pixel height, so row N of the margin is line N. */
+.code-field {
+  display: flex; align-items: stretch; min-width: 0;
+  background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  transition: border-color .15s, box-shadow .15s;
+}
+.code-field:hover { border-color: var(--border-2); }
+.code-field:focus-within { border-color: var(--accent-text); box-shadow: 0 0 0 3px rgba(124, 108, 242, .4); }
+.code-field:has(textarea[aria-invalid]) { border-color: var(--danger); }
+.code-gutter {
+  position: relative; flex: none; overflow: hidden;
+  min-width: calc(var(--gutter-digits, 1) * 1ch + 22px); padding: 7px 8px 7px 10px;
+  border-right: 1px solid var(--border); background: var(--surface-2);
+  font-family: var(--font-mono); font-size: 13px; line-height: 20px;
+  color: var(--text-faint); text-align: right; white-space: pre; user-select: none;
+}
+/* Out of the flow: the textarea sets the height, however many lines there are. */
+.code-gutter-lines { position: absolute; z-index: 0; top: 7px; left: 10px; right: 8px; will-change: transform; }
+.code-gutter-mark {
+  position: absolute; z-index: -1; left: -10px; right: -8px;
+  background: var(--danger-lite); border-left: 2px solid var(--danger);
+}
+/* The marks are drawn under the text: the textarea is transparent and above them. */
+.code-main { position: relative; isolation: isolate; flex: 1; min-width: 0; overflow: hidden; }
+.code-field textarea {
+  position: relative; z-index: 1; display: block; width: 100%; margin: 0;
+  background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  line-height: 20px; tab-size: 2; white-space: pre; overflow-wrap: normal; overflow-x: auto;
+}
+.code-field textarea:focus { box-shadow: none; }
+.code-overlay {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; will-change: transform;
+  font-family: var(--font-mono); font-size: 13px;
+}
+.code-line-mark { position: absolute; left: -100vw; right: -100vw; background: var(--danger-lite); }
+.code-column-mark { position: absolute; width: 1ch; height: 2px; background: var(--danger); }
+.code-overlay [hidden], .code-gutter-mark[hidden] { display: none; }
+
+/* Under the body and script editors: "✓ Valid JSON" or the problem with its line. */
+.syntax-status {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2);
+  margin-top: -4px; font-size: var(--text-sm);
+}
+.syntax-status[hidden], .syntax-status-go[hidden] { display: none; }
+.syntax-status.ok { color: var(--text-muted); }
+.syntax-status.bad { color: var(--danger); }
+.syntax-status-text { overflow-wrap: anywhere; }
 
 .check-template-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .check-template-btn {

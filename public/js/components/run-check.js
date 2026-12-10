@@ -6,11 +6,12 @@
 // store, or the mode) and writes text with textContent. One DOM for both modes.
 import { $ } from '../dom.js';
 import { navigate } from '../nav.js';
-import { setRequestExpanded } from './req-card.js';
+import { activateTab, setRequestExpanded } from './req-card.js';
 import { readFlowVariables } from './variables-panel.js';
 import { chosenGoal, loadSentence, loadShape, raceRequestName, readLoadForm, readVariables } from './load-chart.js';
 import { readThresholdFields } from './pass-fail-goals.js';
-import { checklistHeadline, goalTexts, preRunChecks } from '../run-summary.js';
+import { checklistHeadline, goalTexts, preRunChecks, runningScripts } from '../run-summary.js';
+import { checkScripts } from '../script-check.js';
 import { readStartTime } from './start-time.js';
 import { startProblem, startTimeText, waitText } from '../shared/schedule.js';
 
@@ -24,7 +25,9 @@ export function showLoadGoal(goal) {
 }
 
 // Build Flow, at one request: Advanced selects it in the outline, Simple opens its card.
-export function showRequest(id) {
+// With `tab` (an editor tab such as 'body'), that tab is shown and its text field `field`
+// (a class, such as 'post-script'; default: the first one) focused.
+export function showRequest(id, tab = '', field = '') {
   navigate('flow');
   const card = [...document.querySelectorAll('#reqs-main > .req-card')].find(item => item.dataset.requestId === id);
   if (!card) return;
@@ -35,6 +38,13 @@ export function showRequest(id) {
     setRequestExpanded(card, true);
   }
   card.scrollIntoView({ block: 'start' });
+  if (tab) {
+    activateTab(card, tab);
+    const input = card.querySelector(`.req-section-${tab} textarea${field ? `.${field}` : ''}`);
+    input?.scrollIntoView({ block: 'center' });
+    input?.focus({ preventScroll: true });
+    return;
+  }
   (card.querySelector('.req-var-warnings') || card.querySelector('.url'))?.focus?.({ preventScroll: true });
 }
 
@@ -51,6 +61,7 @@ export function runAction(action) {
   if (!action) return;
   if (action.kind === 'view') navigate(action.value);
   else if (action.kind === 'request') showRequest(action.value);
+  else if (action.kind === 'request-tab') showRequest(action.value, action.tab, action.field);
   else if (action.kind === 'goal') showLoadGoal(action.value);
   else if (action.kind === 'record') showRecordingOptions();
 }
@@ -65,10 +76,45 @@ function readState() {
   return { flow, form, shape, goal, goals: { ...thresholds, outcomeTargets } };
 }
 
+// What the server said of the scripts (POST /api/check-scripts), for the scripts as they
+// were then: `key` is those scripts, so a script changed since is not known any more.
+let scriptCheck = { key: '', problems: null };
+const scriptsKey = scripts => JSON.stringify(scripts);
+
+// Map of request id → { pre, post } for the scripts of `flow`, or null when not known.
+function knownScriptProblems(flow) {
+  return scriptCheck.key === scriptsKey(runningScripts(flow)) ? scriptCheck.problems : null;
+}
+
+// Ask the server about the scripts of the flow as typed, unless that is known already.
+// Resolves true when the answer is new (the checklist should be drawn again).
+let asking = null;
+export async function updateScriptChecks() {
+  const scripts = runningScripts(readFlowVariables());
+  const key = scriptsKey(scripts);
+  if (scriptCheck.key === key && scriptCheck.problems) return false;
+  if (asking?.key === key) return asking.promise;
+  const promise = checkScripts(scripts.map(item => ({ code: item.code, post: item.part === 'post' }))).then(results => {
+    if (asking?.key === key) asking = null;
+    if (!results) return false;
+    const problems = new Map();
+    scripts.forEach((item, index) => {
+      problems.set(item.id, { ...problems.get(item.id), [item.part]: results[index] });
+    });
+    scriptCheck = { key, problems };
+    return true;
+  });
+  asking = { key, promise };
+  return promise;
+}
+
 // The checklist of run-summary.js for the forms as typed (also read by the Run Test confirmation).
 export function readRunChecks(start = readStartTime()) {
   const state = readState();
-  return { state, ...preRunChecks({ flow: state.flow, goals: state.goals, start }) };
+  return {
+    state,
+    ...preRunChecks({ flow: state.flow, goals: state.goals, start, scriptProblems: knownScriptProblems(state.flow) }),
+  };
 }
 
 // One checklist row; `onAction` runs when its button (the place that fixes it) is pressed.
@@ -124,6 +170,11 @@ export function renderRunCheck() {
   $('#prerun-headline').textContent = checklistHeadline(items);
 
   list.replaceChildren(...items.map(item => checkItem(item, () => runAction(item.action))));
+
+  // The scripts are checked by the server: draw the list again once it has answered.
+  updateScriptChecks().then(changed => {
+    if (changed && !$('#view-results')?.classList.contains('hidden')) renderRunCheck();
+  });
 }
 
 // Called once at startup.

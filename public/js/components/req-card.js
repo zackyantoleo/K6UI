@@ -18,11 +18,12 @@ import {
 import { openCurlImport } from '../curl-import.js';
 import { createBasicFields } from './request-editor/basic.js';
 import { createHeadersPanel } from './request-editor/headers.js';
-import { createBodyPanel } from './request-editor/body.js';
+import { createBodyPanel, recheckBody } from './request-editor/body.js';
+import { contentTypeOf } from '../shared/json-check.js';
 import { assertionRow, createChecksPanel } from './request-editor/checks.js';
 import { createExtractPanel } from './request-editor/extract.js';
 import { createExportsPanel } from './request-editor/exports.js';
-import { createScriptsPanel } from './request-editor/scripts.js';
+import { createScriptsPanel, recheckScripts } from './request-editor/scripts.js';
 import {
   createOutcomesPanel, fillOutcomesPanel, outcomeRuleRow, readOutcomeRuleRow, readOutcomesPanel,
 } from './request-editor/outcomes.js';
@@ -95,12 +96,29 @@ function panelContent(factory, card) {
     onScriptCount: () => updateScriptCount(card),
     onOutcomeCount: () => updateOutcomeCount(card),
     readOutcomes: () => outcomesOf(card),
+    readBodyContext: () => bodyContext(card),
   });
+}
+
+// What decides whether the body is JSON: the Content-Type (the request's own header as
+// typed, else the saved one, else the global one) and the protocol (a gRPC message is JSON).
+function bodyContext(card) {
+  const rows = scope => [...scope.querySelectorAll('.header-row')].map(row => ({
+    key: row.querySelector('.h-key').value,
+    value: row.querySelector('.h-val').value,
+  }));
+  const headersPanel = panelOf(card, 'headers');
+  const headers = headersPanel?.dataset.panelReady === 'true' ? rows(headersPanel) : card.requestState?.headers || [];
+  const globalList = document.getElementById('global-headers-list');
+  return {
+    contentType: contentTypeOf(headers, globalList ? rows(globalList) : []),
+    grpc: card.querySelector('.protocol').value === 'grpc',
+  };
 }
 
 const lazyPanelFactories = {
   headers: () => createHeadersPanel(),
-  body: () => createBodyPanel(),
+  body: ({ readBodyContext }) => createBodyPanel(readBodyContext),
   assertions: ({ onAssertCount }) => createChecksPanel(onAssertCount),
   extractions: ({ onExtCount }) => createExtractPanel(onExtCount),
   exports: () => createExportsPanel(),
@@ -294,6 +312,7 @@ function syncBodySection(card) {
   const note = section.querySelector('.req-body-note');
   note.hidden = sends;
   note.textContent = `A ${method} request sends no body: text typed here is kept but not sent.`;
+  recheckBody(section);
 }
 
 function buildEditor(card) {
@@ -339,6 +358,10 @@ function buildEditor(card) {
   // Dots follow what is typed; the badges have their own counters.
   const refresh = () => syncTabDots(card);
   panels.addEventListener('input', refresh);
+  // A Content-Type typed in Headers decides whether Body is read as JSON.
+  panels.addEventListener('change', event => {
+    if (event.target.closest('.header-row')) recheckBody(panels);
+  });
   panels.addEventListener('change', refresh);
   panels.addEventListener('click', event => { if (event.target.closest('button')) queueMicrotask(refresh); });
 
@@ -412,6 +435,7 @@ export function ensureRequestPanel(card, panelId) {
       }
     } else if (panelId === 'body') {
       panel.querySelector('.body').value = request.body || '';
+      recheckBody(panel);
     } else if (panelId === 'extractions') {
       const list = panel.querySelector('.extractions-list');
       for (const extraction of request.extractions || []) {
@@ -436,6 +460,7 @@ export function ensureRequestPanel(card, panelId) {
       panel.querySelector('.pre-script').value = request.preScript || '';
       panel.querySelector('.post-script').value = request.postScript || '';
       updateScriptCount(card);
+      if (request.preScript?.trim() || request.postScript?.trim()) recheckScripts(panel);
     } else if (panelId === 'statuses') {
       panel.querySelector('.check-status').checked = request.checkStatus !== false;
       panel.querySelector('.expected-statuses').value = request.expectedStatuses || '';
