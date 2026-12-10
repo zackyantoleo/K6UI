@@ -57,8 +57,8 @@ test('Run & Results: one "Saved to CSV" section with a warning, filled from `exp
   assert.match(section, /\shidden>/);
   assert.doesNotMatch(section, /data-ui-only/, 'shown in both modes');
   assert.match(section, /role="note"/);
-  assert.match(section, /tokens or other secrets/);
-  assert.match(section, /not on the server/);
+  assert.match(section, /tokens or secrets/);
+  assert.match(section, /Kept in this tab/);
   assert.match(runner, /else if \(event === 'export'\) addExportRows\(data\);/);
   assert.match(runner, /resetErrors\(\);\n {2}resetExports\(\);/);
   const source = stripComments(results);

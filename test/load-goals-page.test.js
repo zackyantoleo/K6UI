@@ -9,6 +9,7 @@ import { loadSentence, loadShape } from '../public/js/components/load-chart.js';
 import { GOAL_DEFAULTS, goalExpression } from '../public/js/components/pass-fail-goals.js';
 import { raceTimingSummary } from '../public/js/components/race-settings.js';
 import { generateScript } from '../server/generator/index.js';
+import { glossaryEntry } from '../public/js/glossary.js';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../public/index.html');
@@ -95,7 +96,7 @@ test('pass/fail goals are sentences with a switch; off means "" in the project',
   assert.match(goals, /<input type="checkbox" class="switch-input" id="goal-p95-on"[^>]*\/>\s*<span class="pass-goal-text" id="goal-p95-text"><span>95% of requests finish within<\/span> <input type="number" id="p95" min="0" value="500"[^>]* disabled \/> <span>ms<\/span><\/span>\s*<button data-help="p95"><\/button>/);
   assert.match(goals, /<input type="checkbox" class="switch-input" id="goal-error-on"[^>]*\/>\s*<span class="pass-goal-text" id="goal-error-text"><span>Less than<\/span> <input type="number" id="errorRate"[^>]*value="1"[^>]* disabled \/> <span>% of requests fail<\/span><\/span>\s*<button data-help="errorRate"><\/button>/);
   assert.doesNotMatch(goals, /id="goal-(p95|error)-on"[^>]*checked/, 'off until the user turns one on');
-  assert.match(goals, /ask your team for the real numbers/);
+  assert.match(glossaryEntry('threshold').text, /ask your team for the real numbers/, 'the starting points live in the goals\' "?"');
   assert.deepEqual(GOAL_DEFAULTS, { p95: '500', errorRate: '1' });
   // The k6 expression shown in Advanced is the generator's own.
   const thresholds = p95 => generateScript({

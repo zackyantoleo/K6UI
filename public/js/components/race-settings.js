@@ -85,8 +85,8 @@ function syncRaceFields() {
   vus.readOnly = offsets;
   if (offsets) vus.value = String(raceOffsetEntries($('#race-offsets').value).length);
   $('#race-vus-note').textContent = offsets
-    ? 'One VU per offset. Each VU runs the flow once.'
-    : 'Each VU runs the flow once. A number, or a global variable like {{RACERS}}.';
+    ? 'One VU per offset. Each VU runs once.'
+    : 'A number or a variable like {{RACERS}}. Each VU runs once.';
   $('#race-warmup-path-field').classList.toggle('hidden', !$('#race-warmup').checked);
   const summary = $('#race-advanced-sum');
   if (summary) summary.textContent = raceTimingSummary({

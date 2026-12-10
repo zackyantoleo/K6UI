@@ -62,9 +62,9 @@ test('request result rows and metrics are built with text-safe DOM APIs', () => 
   assert.match(html, /<caption/);
 });
 
-test('request logging is opt-in and warns that response samples may contain sensitive data', () => {
+test('request logging is opt-in and warns that records may contain secrets', () => {
   assert.match(html, /id="log-requests"(?![^>]*checked)/);
-  assert.match(html, /response samples may contain sensitive data/i);
+  assert.match(html, /records may contain secrets/i);
   assert.match(requestGenerator, /logHttpRequest\(/);
   assert.match(grpcGenerator, /logGrpcRequest\(/);
   assert.match(requestLogHelpers, /rq: redactResponseSample\(request\.body/);

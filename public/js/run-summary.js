@@ -31,18 +31,6 @@ export function formatRate(rate) {
 
 // ── Before the run ──────────────────────────────────────────────
 
-const LOCAL_HOST = /^(localhost|127(?:\.\d{1,3}){3}|\[?::1\]?|0\.0\.0\.0|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})$/i;
-const LOCAL_SUFFIX = /\.(localhost|local|test|internal)$/i;
-// A label of the host name that names a test environment: staging.example.com, api-dev.example.com, qa2.example.com.
-const TEST_LABEL = /(^|[.-])(staging|stage|stg|dev|develop|test|testing|qa|uat|sandbox|preview|preprod|perf|load|local)\d*([.-]|$)/i;
-
-// Does a host name look like a test environment (not production)?
-export function looksLikeTestHost(host) {
-  const name = text(host).replace(/:\d+$/, '').trim();
-  if (!name) return false;
-  return LOCAL_HOST.test(name) || LOCAL_SUFFIX.test(name) || TEST_LABEL.test(name);
-}
-
 // {{name}} of a global variable → its value (other names stay as written).
 export function resolveGlobals(value, variables) {
   const globals = new Map();
@@ -195,27 +183,6 @@ export function preRunChecks({ flow, goals = {}, start = null, now = Date.now(),
     });
   } else if (facts.requests) {
     items.push({ key: 'variables', tone: 'ok', text: 'Every {{variable}} has a value when it is used.' });
-  }
-
-  if (facts.requests) {
-    const risky = facts.hosts.filter(host => !looksLikeTestHost(host));
-    const shown = list => list.slice(0, 3).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
-    const fromGlobal = (flow?.requests || []).some(request => /^\s*\{\{\w+\}\}/.test(text(request.url)));
-    const fix = fromGlobal
-      ? { label: 'Check the variables', kind: 'view', value: 'vars' }
-      : { label: 'Check the URLs', kind: 'view', value: 'flow' };
-    if (risky.length) {
-      items.push({ key: 'target', tone: 'warn',
-        text: `The target is ${shown(risky)}. Make sure this is not production: a load test can slow it down for real users.`,
-        action: fix });
-    } else if (facts.hosts.length) {
-      items.push({ key: 'target', tone: 'ok', text: `The target is ${shown(facts.hosts)} (looks like a test environment).` });
-    }
-    if (facts.unknownHosts && !risky.length) {
-      items.push({ key: 'target-unknown', tone: 'warn',
-        text: `${plural(facts.unknownHosts, 'request')} ${facts.unknownHosts === 1 ? 'gets its' : 'get their'} server only during the run. Make sure it is not production.`,
-        action: fix });
-    }
   }
 
   items.push(...syntaxChecks(flow, scriptProblems));

@@ -36,6 +36,15 @@ All notable changes to K6UI are listed here. The format follows
   says so, with **Count 400 as success** to add it to Success statuses. It replaces the
   "Use statuses from outcome rules" button. An empty list starts from 200–399 (2xx,3xx), so
   nothing that counted before stops counting; 5xx is never offered.
+- **Shorter on-screen text:** hints and notes across the app are now one short line each.
+  The detail they held moved into the **?** buttons and the Glossary; the warnings about
+  secrets stay.
+
+### Removed
+
+- The "Make sure this is not production" item of *Before you run* and the Run Test window.
+  The target is already shown there (and the base URLs in the Run Test window), so the
+  guess from the host name only repeated it.
 
 ### Fixed
 

@@ -3,7 +3,7 @@
 // its chart, and when it starts. Presentation only: it shows the config object that is about
 // to be sent (numbers come from run-plan.js) and changes nothing in the project, the draft or
 // the script. Above the buttons it lists the open items of the "Before you run" checklist
-// (a target that may be production, a {{variable}} sent as plain text, no goal); with a
+// (a {{variable}} sent as plain text, a body or script that is not valid, no goal); with a
 // problem among them the button reads "Run anyway". `confirmRun()` resolves true on Run,
 // false on Cancel, Escape, a click outside or an item's button (which goes to the place that
 // fixes it). Project data (URLs, paths) goes in with textContent.

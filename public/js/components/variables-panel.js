@@ -115,10 +115,10 @@ export function createVariablesPanel() {
   const body = el('div', 'flow-vars-body');
   body.id = 'flow-vars-body';
   const hint = el('p', 'flow-vars-hint');
-  hint.append('Type ', el('code', '', '{{'), ' in a URL, header or body to pick one, drag one into a field, or click one to copy it.');
+  hint.append('Type ', el('code', '', '{{'), ' in a field, drag one in, or click to copy.');
   const groups = el('div', 'flow-vars-groups');
   const empty = el('p', 'flow-vars-empty',
-    'None yet. Add a global variable or a data file, or keep a value from a response in the Extract tab of a request.');
+    'None yet. Add one in Test data, or extract one from a response.');
   empty.hidden = true;
   const status = el('p', 'flow-vars-status');
   status.setAttribute('role', 'status');

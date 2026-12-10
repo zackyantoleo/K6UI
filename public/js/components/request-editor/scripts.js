@@ -6,7 +6,7 @@ export function createScriptsPanel(onCountChange = () => {}) {
   const panel = document.createElement('div');
   const hint = document.createElement('p');
   hint.className = 'ext-hint';
-  hint.textContent = 'Custom JavaScript can run before or after this request. Values assigned to vars.name can be reused as {{name}}.';
+  hint.textContent = 'Set vars.name to reuse a value as {{name}}.';
   const preLabel = document.createElement('label');
   preLabel.className = 'script-label';
   preLabel.textContent = 'Pre-processor — runs before the request';

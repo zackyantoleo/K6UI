@@ -269,7 +269,7 @@ export function createFlowOutline({ view, onAddRequest, onAddGroup }) {
   head.append(title, actions);
   const tree = el('ol', 'outline-list outline-tree');
   const empty = el('p', 'outline-empty', 'No requests yet.');
-  const note = el('p', 'outline-note', 'Requests run in number order; a group split by other requests shows once per part.');
+  const note = el('p', 'outline-note', 'Requests run in number order.');
   outline.append(head, tree, empty, note);
 
   let selection = null;

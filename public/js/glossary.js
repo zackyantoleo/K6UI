@@ -28,7 +28,7 @@ export const GLOSSARY = Object.freeze({
   maxDuration: entry('traffic', 'Max duration',
     'A safety limit: k6 stops the test if it is still running after this long, so a stuck run cannot go on forever.'),
   startAt: entry('traffic', 'Start at a set time',
-    'The test waits until the time you pick before it sends the first request, so it can run at night or outside office hours without you pressing Run then. K6UI does the waiting, so keep it open in this tab: closing the tab or stopping K6UI cancels the run, and a computer that sleeps starts it late. The time uses your browser\'s time zone, and it applies to this run only: it is not saved in the project.'),
+    'The test waits until the time you pick before it sends the first request, so it can run at night or outside office hours without you pressing Run then. K6UI does the waiting, so keep it open in this tab: closing the tab or stopping K6UI cancels the run, and a computer that sleeps starts it late. The time uses your browser\'s time zone, and it applies to this run only: it is not saved in the project. While it waits, the run takes one of the two test places.'),
   pause: entry('traffic', 'Wait after a request (think time)',
     'A pause after the request, like a real person reading the page before the next click. Without it every virtual user sends requests as fast as it can, which is far more load than real people create. The default is 1 second.'),
   smoke: entry('traffic', 'Smoke test',
@@ -42,11 +42,13 @@ export const GLOSSARY = Object.freeze({
   customLoad: entry('traffic', 'Custom load',
     'Set the numbers yourself: the same number of virtual users the whole time, users going up and down in steps, or a set number of runs per user.'),
   raceLead: entry('traffic', 'Lead time',
-    'Time every virtual user gets to finish the requests before the race request (logging in, for example) before the shared moment. Too short, and some users arrive late.'),
+    'Time every virtual user gets to finish the requests before the race request (logging in, for example) before the shared moment. Too short, and some users arrive late. T0 is when setup ends plus the lead time; a virtual user that reaches the wait after T0 is reported as late.'),
+  raceWarmup: entry('traffic', 'Open the connection first',
+    'Before it waits, each virtual user sends a GET to the warm-up path on the race request\'s host, so the race request reuses an open connection instead of opening a new one at the shared moment. Any status is fine, and the warm-up still counts in the request total and the response times.'),
 
   // Requests and data
   variable: entry('requests', 'Variable',
-    'A name in double curly braces, like {{base_url}}, replaced with its value when the request is sent. It comes from Test data (a variable or a CSV column) or an earlier response. A value from a response is ready only for the requests after the one that takes it; until then the text {{name}} is sent as it is.'),
+    'A name in double curly braces, like {{base_url}}, replaced with its value when the request is sent. It comes from Test data (a variable or a CSV column) or an earlier response. A value from a response is ready only for the requests after the one that takes it; until then the text {{name}} is sent as it is. Names use letters, digits and underscores, and do not start with a digit.'),
   requestHeaders: entry('requests', 'Headers',
     'Extra information sent with a request, such as Content-Type or an Authorization token. Shared headers (Test data) are added to every request; a request\'s own header with the same name wins.'),
   requestBody: entry('requests', 'Body',
@@ -54,7 +56,7 @@ export const GLOSSARY = Object.freeze({
   globalHeaders: entry('requests', 'Shared headers',
     'Headers sent with every request, such as Accept or an Authorization token. A request\'s own header with the same name wins.'),
   dataFile: entry('requests', 'Data file (CSV)',
-    'A table of test data, such as 200 test accounts. Each iteration reads one row, so virtual users do not all log in as the same person.'),
+    'A table of test data, such as 200 test accounts. Each iteration reads one row, so virtual users do not all log in as the same person. A value taken from a response with the same name as a column replaces the file\'s value for the requests after it.'),
   dataFileShare: entry('requests', 'Which row an iteration reads',
     '"The next row" gives every iteration a different row, shared by all virtual users. "Its user\'s own row" gives user 1 row 1, user 2 row 2, and so on.'),
   outcomeVariable: entry('requests', 'Outcome label variable {{$outcome}}',
@@ -80,7 +82,7 @@ export const GLOSSARY = Object.freeze({
 
   // Pass, fail and results
   threshold: entry('results', 'Threshold (pass/fail target)',
-    'A rule the whole test must meet. If any threshold is missed the test is marked Failed and k6 exits with code 99, so a CI pipeline can stop a release.'),
+    'A rule the whole test must meet. If any threshold is missed the test is marked Failed and k6 exits with code 99, so a CI pipeline can stop a release. 500 ms and 1% are common starting points for an API; ask your team for the real numbers.'),
   p95: entry('results', 'p95 response time',
     'Sort every response time from fastest to slowest; p95 is the one 95% of the way along. A p95 of 300 ms means 95 of every 100 requests finished faster than 300 ms. It shows what slower users feel, which an average hides.'),
   errorRate: entry('results', 'Error rate',
@@ -88,9 +90,9 @@ export const GLOSSARY = Object.freeze({
   throughput: entry('results', 'Requests per second',
     'How many requests the service handled each second, on average over the test.'),
   outcomeTarget: entry('results', 'Outcome target',
-    'A threshold on how many responses got one outcome label, for example "success at most 100" so a race test cannot redeem more than the quota.'),
+    'A threshold on how many responses got one outcome label, for example "success at most 100" so a race test cannot redeem more than the quota. Set it on a request\'s Checks tab, Response labels. A target on a request that does not run is not checked, and the results say so.'),
   recordRequests: entry('results', 'Record request details',
-    'Keeps a copy of each request and response so you can see what went wrong. It slows k6 under heavy load, so record failed requests only when you run many virtual users.'),
+    'Keeps a copy of each request and response so you can see what went wrong. It slows k6 under heavy load, so record failed requests only when you run many virtual users. Records show URLs, headers and bodies exactly as sent and received unless Hide secrets is on. Bodies are capped at 4 KB, and up to 50 records a second reach the page.'),
 
   // Using K6UI
   uiMode: entry('app', 'Simple and Advanced',

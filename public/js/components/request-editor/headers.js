@@ -4,7 +4,7 @@ export function createHeadersPanel() {
   const panel = document.createElement('div');
   const hint = document.createElement('p');
   hint.className = 'ext-hint';
-  hint.textContent = 'Sent with this request only. Global headers go with every request; a header here with the same name wins.';
+  hint.textContent = 'Sent with this request only. Overrides a shared header with the same name.';
   const list = document.createElement('div');
   list.className = 'headers-list';
   const addButton = document.createElement('button');

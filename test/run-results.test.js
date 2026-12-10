@@ -10,7 +10,7 @@ import { summaryChecks } from '../public/js/run-report.js';
 import { GLOSSARY } from '../public/js/glossary.js';
 import { runnerSource } from './helpers/runner-source.js';
 import {
-  checklistHeadline, openChecks, runButtonLabel, formatMs, formatRate, goalResults, looksLikeTestHost, metricCards, nextSteps,
+  checklistHeadline, openChecks, runButtonLabel, formatMs, formatRate, goalResults, metricCards, nextSteps,
   perRequestRows, percentile95, preRunChecks, requestHost, runFigures, verdictText,
 } from '../public/js/run-summary.js';
 
@@ -33,13 +33,7 @@ const project = (overrides = {}) => ({
   ...overrides,
 });
 
-test('test hosts are told apart from production ones', () => {
-  for (const host of ['localhost:3000', '127.0.0.1', 'staging.shop.example.com', 'api-dev.example.com', 'qa2.example.com', 'shop.test', '192.168.1.20:8080', 'uat.bank.co.id']) {
-    assert.equal(looksLikeTestHost(host), true, host);
-  }
-  for (const host of ['api.example.com', 'www.shop.co.id', 'shop.example.com', 'devices.example.com', 'latest.example.com', '']) {
-    assert.equal(looksLikeTestHost(host), false, host);
-  }
+test('the host of a request is read through global variables', () => {
   const variables = [{ key: 'base_url', value: 'https://api.example.com' }];
   assert.equal(requestHost({ url: '{{base_url}}/x' }, variables), 'api.example.com');
   assert.equal(requestHost({ url: '{{token}}/x' }, variables), '', 'a value known only during the run');
@@ -47,16 +41,16 @@ test('test hosts are told apart from production ones', () => {
   assert.equal(requestHost({ type: 'grpc', url: 'grpc.staging.local:50051' }, []), 'grpc.staging.local:50051');
 });
 
-test('the checklist before a run: variables, target, goals, each with a way to fix it (no smoke test item)', () => {
+test('the checklist before a run: variables, syntax, goals, each with a way to fix it (no smoke or production item)', () => {
   const good = preRunChecks({ flow: flowFromConfig(project()), goals: { p95: '500', errorRate: '1', outcomeTargets: 0 } });
   assert.deepEqual(good.items.map(item => [item.key, item.tone]),
-    [['variables', 'ok'], ['target', 'ok'], ['syntax', 'ok'], ['goals', 'ok']]);
+    [['variables', 'ok'], ['syntax', 'ok'], ['goals', 'ok']]);
   assert.equal(good.facts.requests, 3, 'the request of the turned-off group does not run');
   assert.equal(good.facts.off, 1);
   assert.deepEqual(good.facts.hosts, ['staging.shop.example.com']);
-  assert.equal(checklistHeadline(good.items), 'All 4 checks look fine');
+  assert.equal(checklistHeadline(good.items), 'All 3 checks look fine');
 
-  // {{token}} before the request that extracts it, a production-looking target, no goals.
+  // {{token}} before the request that extracts it, a production-looking target (not flagged), no goals.
   const config = project({ variables: [{ key: 'base_url', value: 'https://api.example.com' }] });
   config.scenario.requests = [config.scenario.requests[2], config.scenario.requests[0]];
   const bad = preRunChecks({ flow: flowFromConfig(config), goals: { p95: '', errorRate: '', outcomeTargets: 0 } });
@@ -64,12 +58,10 @@ test('the checklist before a run: variables, target, goals, each with a way to f
   assert.equal(byKey.variables.tone, 'bad');
   assert.match(byKey.variables.text, /\{\{token\}\} not available yet in "Profile"/);
   assert.deepEqual(byKey.variables.action, { label: 'Show the request', kind: 'request', value: 'req_me' });
-  assert.equal(byKey.target.tone, 'warn');
-  assert.match(byKey.target.text, /api\.example\.com.*not production/);
-  assert.deepEqual(byKey.target.action, { label: 'Check the variables', kind: 'view', value: 'vars' }, 'the host comes from a global variable');
+  assert.equal(byKey.target, undefined, 'no production guess: the Target line and the Run Test window show the host');
   assert.equal(byKey.smoke, undefined, 'no smoke test item');
   assert.deepEqual(byKey.goals.action, { label: 'Set goals', kind: 'view', value: 'sla' });
-  assert.equal(checklistHeadline(bad.items), '3 things to look at');
+  assert.equal(checklistHeadline(bad.items), '2 things to look at');
 
   const targets = preRunChecks({ flow: flowFromConfig(project()), goals: { outcomeTargets: 2 } });
   assert.match(targets.items.find(item => item.key === 'goals').text, /^2 pass\/fail goals are set/);
@@ -86,10 +78,10 @@ test('the Run Test confirmation lists the open checklist items only, and a probl
   assert.deepEqual(openChecks(good), []);
   assert.equal(runButtonLabel(good), 'Run test');
 
-  // A production-looking target and no goal are warnings: listed, in checklist order, with their buttons; the button stays.
+  // No goal is a warning: listed with its button; the button stays. A production-looking target is not flagged.
   const prod = preRunChecks({ flow: flowFromConfig(project({ variables: [{ key: 'base_url', value: 'https://api.example.com' }] })),
     goals: { p95: '', errorRate: '', outcomeTargets: 0 } }).items;
-  assert.deepEqual(openChecks(prod).map(item => [item.key, item.tone]), [['target', 'warn'], ['goals', 'warn']]);
+  assert.deepEqual(openChecks(prod).map(item => [item.key, item.tone]), [['goals', 'warn']]);
   assert.ok(openChecks(prod).every(item => item.action), 'each keeps the place that fixes it');
   assert.equal(runButtonLabel(prod), 'Run test');
 

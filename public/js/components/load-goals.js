@@ -17,10 +17,10 @@ export const LOAD_PRESETS = {
 };
 
 export const LOAD_GOALS = {
-  smoke: { name: 'Smoke', note: 'Run this first, every time you change the requests. Change the step only if you need more time or users.' },
-  load: { name: 'Load', note: 'A common shape for a normal day: up to 10 users, held for a few minutes, then down again. Change the steps if you know your traffic.' },
-  stress: { name: 'Stress', note: 'More users than a normal day, step by step, to see where it starts to break. Change the steps if you know your traffic.' },
-  race: { name: 'Race burst', note: 'Every user runs the flow once and sends one request at a planned moment. It finds double-spend and stock bugs, not speed problems.' },
+  smoke: { name: 'Smoke', note: 'Run this first, every time you change the requests.' },
+  load: { name: 'Load', note: 'A normal day: up to 10 users for a few minutes.' },
+  stress: { name: 'Stress', note: 'More users, step by step, to find where it breaks.' },
+  race: { name: 'Race burst', note: 'Finds double-spend and stock bugs, not speed problems.' },
   custom: { name: 'Custom', note: '' },
 };
 

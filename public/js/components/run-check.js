@@ -1,6 +1,6 @@
 // Run & Results → "Before you run": what will happen (requests, load sentence, target,
-// goals) and a checklist from run-summary.js (every {{variable}} has a value, the
-// target is not production, a goal is set), each open item with
+// goals) and a checklist from run-summary.js (every {{variable}} has a value, bodies
+// and scripts are valid, a goal is set), each open item with
 // a button to the place that fixes it. The recording options live here too, before the
 // run. Presentation only: it reads the forms as typed (never a lazy request panel, the
 // store, or the mode) and writes text with textContent. One DOM for both modes.
