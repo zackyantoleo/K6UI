@@ -8,7 +8,7 @@ import fs from 'node:fs';
 
 import {
   expectedStatusesListProblem, expectedStatusesProblem, hasExpectedStatuses, normalizeExpectedStatuses,
-  parseExpectedStatuses, statusesFromOutcomeRules,
+  missingSuccessStatuses, parseExpectedStatuses, withSuccessStatuses,
 } from '../public/js/shared/expected-statuses.js';
 import { generateScript } from '../server/generator/index.js';
 import { importK6Script } from '../server/importer/index.js';
@@ -69,19 +69,28 @@ test('problems name the request; a gRPC request cannot have a list', () => {
   );
 });
 
-test('"Use statuses from outcome rules" takes the statuses the rules name, without 5xx', () => {
-  assert.deepEqual(statusesFromOutcomeRules(RULES), { statuses: '2xx,400', skippedServerErrors: false });
-  assert.deepEqual(statusesFromOutcomeRules({ rules: [
+test('Response labels note: statuses the rules name that do not count as a success yet, without 5xx', () => {
+  assert.deepEqual(missingSuccessStatuses(RULES, ''), ['400'], '2xx is already a success by default');
+  assert.deepEqual(missingSuccessStatuses(RULES, '2xx,400'), []);
+  assert.deepEqual(missingSuccessStatuses(RULES, '200'), ['2xx', '400'], 'a list replaces the default');
+  assert.deepEqual(missingSuccessStatuses({ rules: [
     { label: 'success', status: '200, 201' },
     { label: 'rejected', status: '4XX' },
+    { label: 'quota', status: '409' },
     { label: 'server_error', status: '5xx' },
     { label: 'busy', status: '503,429' },
     { label: 'anything', status: '' },
     { label: 'broken', status: 'nope' },
-    { label: 'again', status: '200' },
-  ] }), { statuses: '200,201,4xx,429', skippedServerErrors: true });
-  assert.deepEqual(statusesFromOutcomeRules({ rules: [{ label: 'any', status: '' }] }), { statuses: '', skippedServerErrors: false });
-  assert.deepEqual(statusesFromOutcomeRules(undefined), { statuses: '', skippedServerErrors: false });
+  ] }, ''), ['4xx'], 'a code inside a missing class is left out, 5xx is never offered');
+  assert.deepEqual(missingSuccessStatuses({ rules: [{ label: 'q', status: '409' }] }, '4xx'), []);
+  assert.deepEqual(missingSuccessStatuses(RULES, 'nope'), [], 'a list that does not parse is left to validation');
+  assert.deepEqual(missingSuccessStatuses(undefined, ''), []);
+});
+
+test('"Count … as success" adds to the list, an empty list starting from 200–399', () => {
+  assert.equal(withSuccessStatuses('', ['400']), '2xx,3xx,400');
+  assert.equal(withSuccessStatuses(' 200 ', ['4xx', '200']), '200,4xx');
+  assert.equal(withSuccessStatuses('2xx,400', ['409']), '2xx,400,409');
 });
 
 // ── Generator ─────────────────────────────────────────────────
@@ -347,8 +356,7 @@ test('expected statuses travel with the request: Success statuses section, colle
   const store = read('../public/js/project-store.js');
   const notice = read('../public/js/components/advanced-notice.js');
   assert.match(advanced, /expected\.className = 'expected-statuses'/);
-  assert.match(advanced, /fromRules\.textContent = 'Use statuses from outcome rules'/);
-  assert.match(advanced, /statusesFromOutcomeRules\(readOutcomes\(\)\)/);
+  assert.doesNotMatch(advanced, /Use statuses from outcome rules/, 'the Response labels note offers it instead');
   assert.doesNotMatch(advanced.replace(/^\s*\/\/.*$/gm, ''), /innerHTML|insertAdjacentHTML|outerHTML|uiMode|localStorage/);
   assert.match(configSource, /const expectedStatuses = card\.querySelector\('\.expected-statuses'\)\.value\.trim\(\);/);
   assert.match(configSource, /\.\.\.\(expectedStatuses \? \{ expectedStatuses \} : \{\}\)/);
@@ -356,7 +364,8 @@ test('expected statuses travel with the request: Success statuses section, colle
   assert.match(reqCard, /panel\.querySelector\('\.expected-statuses'\)\.value = request\.expectedStatuses \|\| '';/, 'lazy Success statuses section');
   assert.match(reqCard, /'\.check-status', '\.expected-statuses', '\.sleep'/, 'duplicate copies it');
   assert.match(reqCard, /'\.expected-statuses': 'statuses',/);
-  assert.match(reqCard, /statuses: \(\{ readOutcomes \}\) => createStatusesPanel\(readOutcomes\)/);
+  assert.match(reqCard, /statuses: \(\) => createStatusesPanel\(\)/);
+  assert.match(reqCard, /field\.value = withSuccessStatuses\(field\.value, statuses\);/, '"Count … as success" writes Success statuses');
   assert.match(store, /request\.expectedStatuses = statuses;/);
   assert.match(notice, /expectedStatuses: statusesReady \? field\('\.expected-statuses'\)\.value : saved\.expectedStatuses,/);
 });

@@ -50,11 +50,11 @@ test('test hosts are told apart from production ones', () => {
 test('the checklist before a run: variables, target, goals, each with a way to fix it (no smoke test item)', () => {
   const good = preRunChecks({ flow: flowFromConfig(project()), goals: { p95: '500', errorRate: '1', outcomeTargets: 0 } });
   assert.deepEqual(good.items.map(item => [item.key, item.tone]),
-    [['variables', 'ok'], ['target', 'ok'], ['goals', 'ok']]);
+    [['variables', 'ok'], ['target', 'ok'], ['syntax', 'ok'], ['goals', 'ok']]);
   assert.equal(good.facts.requests, 3, 'the request of the turned-off group does not run');
   assert.equal(good.facts.off, 1);
   assert.deepEqual(good.facts.hosts, ['staging.shop.example.com']);
-  assert.equal(checklistHeadline(good.items), 'All 3 checks look fine');
+  assert.equal(checklistHeadline(good.items), 'All 4 checks look fine');
 
   // {{token}} before the request that extracts it, a production-looking target, no goals.
   const config = project({ variables: [{ key: 'base_url', value: 'https://api.example.com' }] });

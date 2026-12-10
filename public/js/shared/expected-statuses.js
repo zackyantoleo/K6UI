@@ -58,24 +58,35 @@ export function expectedStatusesListProblem(requests) {
   return '';
 }
 
-// "Use statuses from outcome rules": the statuses the request's rules name, in rule
-// order ("2xx,400"). A rule for any status names none. 5xx codes and classes are left
-// out: a server error stays a failure unless it is typed in on purpose.
-// → { statuses, skippedServerErrors }.
-export function statusesFromOutcomeRules(outcomes) {
-  const parts = [];
-  let skippedServerErrors = false;
+// The statuses the request's outcome rules name that its expected statuses do not
+// count as a success yet, in rule order: ["400"], ["4xx"]. The Response labels part
+// of the Checks tab shows them with "Count … as success". 5xx codes and classes are
+// left out: a server error stays a failure unless it is typed in on purpose. A code
+// whose class is missing too is left out (the class covers it). An expected list
+// that does not parse gives none: validation names it.
+export function missingSuccessStatuses(outcomes, expectedStatuses) {
+  const expected = parseExpectedStatuses(expectedStatuses);
+  if (!expected) return [];
+  const listed = expected.codes.length || expected.classes.length;
+  const classes = listed ? expected.classes : [2, 3];
+  const covered = token => (token.endsWith('xx')
+    ? classes.includes(Number(token[0]))
+    : classes.includes(Math.floor(Number(token) / 100)) || expected.codes.includes(Number(token)));
+  const missing = [];
   for (const rule of activeOutcomeRules(outcomes)) {
     if (!parseOutcomeStatus(rule.status)) continue;
     for (const part of rule.status.split(',')) {
       const token = part.trim().toLowerCase();
-      if (!token) continue;
-      if (token.startsWith('5')) {
-        skippedServerErrors = true;
-        continue;
-      }
-      if (!parts.includes(token)) parts.push(token);
+      if (!token || token.startsWith('5') || missing.includes(token) || covered(token)) continue;
+      missing.push(token);
     }
   }
-  return { statuses: parts.join(','), skippedServerErrors };
+  return missing.filter(token => token.endsWith('xx') || !missing.includes(`${token[0]}xx`));
+}
+
+// The expected statuses with `statuses` added. An empty list starts from k6's own rule
+// (200–399, written 2xx,3xx), so adding 400 keeps every status that counted before.
+export function withSuccessStatuses(expectedStatuses, statuses) {
+  const current = normalizeExpectedStatuses(expectedStatuses) || '2xx,3xx';
+  return normalizeExpectedStatuses([current, ...statuses].join(','));
 }

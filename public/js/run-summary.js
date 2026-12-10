@@ -7,6 +7,7 @@
 import { describeIssue, globalVariableName, requestLabel, skipReason, variableIssues } from './variables.js';
 import { text } from './shared/basics.js';
 import { startProblem, startTimeText, waitText } from './shared/schedule.js';
+import { contentTypeOf, isJsonBody, requestBodyProblem } from './shared/json-check.js';
 
 const plural = (count, noun, many = `${noun}s`) => `${count} ${count === 1 ? noun : many}`;
 const number = value => (value == null || value === '' || Number.isNaN(Number(value)) ? null : Number(value));
@@ -100,11 +101,81 @@ export function goalTexts({ p95 = '', errorRate = '', outcomeTargets = 0 } = {})
   return goals;
 }
 
+// "line 3: Remove the comma before }" (no closing period: it goes in parentheses).
+const where = problem => `${problem.line ? `line ${problem.line}: ` : ''}${text(problem.message).replace(/\.$/, '')}`;
+const others = (count, noun, many = `${noun}s`) => (count ? ` ${plural(count, `other ${noun}`, `other ${many}`)} ${count === 1 ? 'has' : 'have'} a problem too.` : '');
+
+// The pre/post-processor scripts of the requests that will run, for /api/check-scripts:
+// [{ id, part: 'pre' | 'post', code }].
+export function runningScripts(flow) {
+  return runningRequests(flow).flatMap(request => [
+    { id: text(request.id), part: 'pre', code: text(request.preScript) },
+    { id: text(request.id), part: 'post', code: text(request.postScript) },
+  ]).filter(item => item.code.trim());
+}
+
+// Request bodies that are not valid JSON (a warning: the server may still take them) and
+// scripts that are not valid JavaScript (a problem: the test cannot start). Syntax only.
+export function syntaxChecks(flow, scriptProblems = null) {
+  const all = flow?.requests || [];
+  const running = runningRequests(flow);
+  const label = request => requestLabel(request, all.indexOf(request));
+  const items = [];
+
+  const groups = new Map((flow?.groups || []).map(group => [group.id, group]));
+  const headerLists = request => [groups.get(request.groupId)?.headers, flow?.globalHeaders];
+  const bodies = running.filter(request => isJsonBody(request.body, {
+    contentType: contentTypeOf(request.headers, ...headerLists(request)),
+    grpc: request.type === 'grpc',
+  }));
+  const badBodies = bodies.map(request => ({ request, problem: requestBodyProblem(request, ...headerLists(request)) }))
+    .filter(item => item.problem);
+  if (badBodies.length) {
+    const [{ request, problem }] = badBodies;
+    items.push({
+      key: 'body-json', tone: 'warn',
+      text: `The body of "${label(request)}" is not valid JSON (${where(problem)}).`
+        + others(badBodies.length - 1, 'body', 'bodies'),
+      action: { label: 'Show the body', kind: 'request-tab', value: text(request.id), tab: 'body', field: 'body' },
+    });
+  }
+
+  const scripts = runningScripts(flow);
+  const badScripts = scriptProblems
+    ? scripts.map(item => ({ ...item, problem: scriptProblems.get(item.id)?.[item.part] }))
+      .filter(item => item.problem)
+    : [];
+  if (badScripts.length) {
+    const [first] = badScripts;
+    const request = running.find(item => text(item.id) === first.id);
+    items.push({
+      key: 'scripts', tone: 'bad',
+      text: `The ${first.part === 'pre' ? 'pre' : 'post'}-processor of "${label(request)}" is not valid JavaScript`
+        + ` (${where(first.problem)}): the test cannot start until it is fixed.`
+        + others(badScripts.length - 1, 'script'),
+      action: { label: 'Show the script', kind: 'request-tab', value: first.id, tab: 'scripts', field: `${first.part}-script` },
+    });
+  }
+
+  const fine = [];
+  if (bodies.length && !badBodies.length) fine.push(bodies.length === 1 ? 'the JSON body is valid' : 'every JSON body is valid');
+  if (scripts.length && scriptProblems && !badScripts.length) {
+    fine.push(scripts.length === 1 ? 'the script is valid JavaScript' : 'every script is valid JavaScript');
+  }
+  if (fine.length) {
+    const sentence = fine.join(', and ');
+    items.push({ key: 'syntax', tone: 'ok', text: `${sentence[0].toUpperCase()}${sentence.slice(1)} (syntax only).` });
+  }
+  return items;
+}
+
 // The checklist before a run. state: { flow, goals: { p95, errorRate, outcomeTargets } }
 // → [{ key, tone: 'ok' | 'warn' | 'bad', text, action? { label, kind, value } }]
 // action.kind: 'view' (navigate), 'request' (show that request), 'goal' (pick a load goal).
 // `start` = { on, startAt }: "When to start" as typed (absent or off = right away).
-export function preRunChecks({ flow, goals = {}, start = null, now = Date.now() } = {}) {
+// `scriptProblems`: what the server said of the scripts (script-check.js), as a Map of
+// request id → { pre, post } (each null or { message, line }); absent while not known.
+export function preRunChecks({ flow, goals = {}, start = null, now = Date.now(), scriptProblems = null } = {}) {
   const facts = flowFacts(flow);
   const items = [];
 
@@ -146,6 +217,8 @@ export function preRunChecks({ flow, goals = {}, start = null, now = Date.now() 
         action: fix });
     }
   }
+
+  items.push(...syntaxChecks(flow, scriptProblems));
 
   const goalCount = goalTexts({ p95: goals.p95 }).length + goalTexts({ errorRate: goals.errorRate }).length
     + (Number(goals.outcomeTargets) || 0);

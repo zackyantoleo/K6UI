@@ -1,7 +1,11 @@
 /* ── App shell ───────────────────────────────────────────────────
    Top bar: what you act on from anywhere (project file, mode, run).
    Sidebar: where you are. Workspace: the view itself. */
-.app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+/* position: relative makes .app the containing block of every absolute element in it
+   (the .sr-only texts above all). Without it they sit at their place in the scrolled
+   workspace but belong to the page, so a long flow made the page itself scroll past
+   the app into blank space. */
+.app { position: relative; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .app-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 
 /* ── Top bar ─────────────────────────────────────────────────── */

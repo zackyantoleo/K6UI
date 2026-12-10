@@ -19,7 +19,7 @@ import { thresholdRequests } from './shared/outcome-thresholds.js';
 import { chosenGoal } from './components/load-chart.js';
 import { goalResults, metricCards, nextSteps, perRequestRows, runFigures, verdictText } from './run-summary.js';
 import { renderNextSteps, renderPerRequest, renderResultCards, resetOverview } from './result-overview.js';
-import { renderRunCheck, runAction } from './components/run-check.js';
+import { renderRunCheck, runAction, updateScriptChecks } from './components/run-check.js';
 import { confirmRun } from './components/run-confirm.js';
 import { readStartTime } from './components/start-time.js';
 import { startProblem, startTimeText, waitText } from './shared/schedule.js';
@@ -403,6 +403,8 @@ export async function runTest({ confirm = true } = {}) {
 
   // The person sees what the run will send before anything starts.
   const goal = chosenGoal();
+  // The scripts are checked by the server (script-check.js): ask before the confirmation lists the checks.
+  if (confirm) await updateScriptChecks();
   if (confirm && !(await confirmRun(config, { goal, start }))) return;
   // The dialog may have stayed open past the chosen start time.
   if (startIssue()) {

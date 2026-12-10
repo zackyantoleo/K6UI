@@ -1,6 +1,6 @@
 // Compact request card with one-at-a-time expansion. Its editor is built the
-// first time it is needed: a Postman-style tab bar (Headers, Body, Checks with
-// success statuses, Extract, Save CSV, Outcomes, Scripts, Settings with "Wait after"),
+// first time it is needed: a Postman-style tab bar (Headers, Body, Extract, Scripts,
+// Checks with success statuses and response labels, Save CSV, Settings with "Wait after"),
 // one part shown at a time. A tab shows a count or a dot when its part is in use.
 // Each part fills itself lazily. One DOM for Simple and Advanced.
 import { headerRow, extractionRow } from './rows.js';
@@ -18,14 +18,16 @@ import {
 import { openCurlImport } from '../curl-import.js';
 import { createBasicFields } from './request-editor/basic.js';
 import { createHeadersPanel } from './request-editor/headers.js';
-import { createBodyPanel } from './request-editor/body.js';
+import { createBodyPanel, recheckBody } from './request-editor/body.js';
+import { contentTypeOf } from '../shared/json-check.js';
 import { assertionRow, createChecksPanel } from './request-editor/checks.js';
 import { createExtractPanel } from './request-editor/extract.js';
 import { createExportsPanel } from './request-editor/exports.js';
-import { createScriptsPanel } from './request-editor/scripts.js';
+import { createScriptsPanel, recheckScripts } from './request-editor/scripts.js';
 import {
-  createOutcomesPanel, fillOutcomesPanel, outcomeRuleRow, readOutcomeRuleRow, readOutcomesPanel,
+  createOutcomesPanel, fillOutcomesPanel, outcomeRuleRow, readOutcomeRuleRow, refreshOutcomeStatusNote, showOutcomeRules,
 } from './request-editor/outcomes.js';
+import { withSuccessStatuses } from '../shared/expected-statuses.js';
 import { createStatusesPanel } from './request-editor/statuses.js';
 import { helpButton } from './help-tips.js';
 import { createRequestId } from '../project-store.js';
@@ -80,12 +82,27 @@ export function refreshRequestSummary(card) {
 const panelOf = (card, panelId) => card.querySelector(`.req-panel[data-panel="${panelId}"]`);
 const sectionOf = (card, panelId) => panelOf(card, panelId)?.closest('.req-section');
 
-// The outcome rules as they stand: the live section once it was filled, else the saved ones.
-function outcomesOf(card) {
-  const panel = panelOf(card, 'outcomes');
+// The expected statuses as typed: the live field once Success statuses was filled, else the saved ones.
+function expectedStatusesOf(card) {
+  const panel = panelOf(card, 'statuses');
   return panel?.dataset.panelReady === 'true'
-    ? readOutcomesPanel(panel.querySelector('.outcomes-panel'))
-    : card.requestState?.outcomes;
+    ? panel.querySelector('.expected-statuses').value
+    : card.requestState?.expectedStatuses || '';
+}
+
+// Response labels: the note that offers to count a labelled status as a success.
+function syncOutcomeStatusNote(card) {
+  const panel = panelOf(card, 'outcomes');
+  if (panel?.dataset.panelReady === 'true') refreshOutcomeStatusNote(panel, expectedStatusesOf(card));
+}
+
+// "Count 400 as success": add the statuses to Success statuses, just above in the same tab.
+function countAsSuccess(card, statuses) {
+  const field = ensureRequestPanel(card, 'statuses').querySelector('.expected-statuses');
+  field.value = withSuccessStatuses(field.value, statuses);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  syncOutcomeStatusNote(card);
+  field.focus();
 }
 
 function panelContent(factory, card) {
@@ -94,18 +111,35 @@ function panelContent(factory, card) {
     onAssertCount: () => updateAssertCount(card),
     onScriptCount: () => updateScriptCount(card),
     onOutcomeCount: () => updateOutcomeCount(card),
-    readOutcomes: () => outcomesOf(card),
+    onCountAsSuccess: statuses => countAsSuccess(card, statuses),
+    readBodyContext: () => bodyContext(card),
   });
+}
+
+// What decides whether the body is JSON: the Content-Type (the request's own header as
+// typed, else the saved one, else the global one) and the protocol (a gRPC message is JSON).
+function bodyContext(card) {
+  const rows = scope => [...scope.querySelectorAll('.header-row')].map(row => ({
+    key: row.querySelector('.h-key').value,
+    value: row.querySelector('.h-val').value,
+  }));
+  const headersPanel = panelOf(card, 'headers');
+  const headers = headersPanel?.dataset.panelReady === 'true' ? rows(headersPanel) : card.requestState?.headers || [];
+  const globalList = document.getElementById('global-headers-list');
+  return {
+    contentType: contentTypeOf(headers, globalList ? rows(globalList) : []),
+    grpc: card.querySelector('.protocol').value === 'grpc',
+  };
 }
 
 const lazyPanelFactories = {
   headers: () => createHeadersPanel(),
-  body: () => createBodyPanel(),
+  body: ({ readBodyContext }) => createBodyPanel(readBodyContext),
   assertions: ({ onAssertCount }) => createChecksPanel(onAssertCount),
   extractions: ({ onExtCount }) => createExtractPanel(onExtCount),
   exports: () => createExportsPanel(),
-  statuses: ({ readOutcomes }) => createStatusesPanel(readOutcomes),
-  outcomes: ({ onOutcomeCount }) => createOutcomesPanel(onOutcomeCount),
+  statuses: () => createStatusesPanel(),
+  outcomes: ({ onOutcomeCount, onCountAsSuccess }) => createOutcomesPanel(onOutcomeCount, onCountAsSuccess),
   scripts: ({ onScriptCount }) => createScriptsPanel(onScriptCount),
 };
 
@@ -127,13 +161,22 @@ const TABS = [
     inUse: (panel, saved) => !!(panel ? panel.querySelector('.body').value : saved.body),
   },
   {
-    // Success statuses and the response checks answer one question: was this
-    // response right? So they share a tab.
+    id: 'extractions', label: 'Extract', count: 'ext', help: () => helpButton('extraction'),
+    about: 'Keep a token or an id, then use it as {{name}} in later requests.',
+  },
+  {
+    id: 'scripts', label: 'Scripts', count: 'script', advanced: true, help: () => helpButton('scripts'),
+    about: 'JavaScript before or after the request, for what nothing else covers.',
+  },
+  {
+    // Everything about judging a response lives here: which statuses are a success,
+    // what else it must hold, and (Advanced) which kind of answer it was.
+    // No intro line: the part titles say it, and each "?" holds the detail.
     id: 'checks', label: 'Checks', count: 'assert',
-    about: 'Mark it failed when the status, the body or the speed is wrong.',
     parts: [
       { id: 'statuses', title: 'Success statuses', help: () => helpButton('expectedStatuses') },
       { id: 'assertions', title: 'Response checks', help: () => helpButton('check') },
+      { id: 'outcomes', title: 'Response labels', advanced: true, help: () => helpButton('outcomes') },
     ],
     dotPart: 'statuses',
     inUse: (panel, saved) => (panel
@@ -141,21 +184,9 @@ const TABS = [
       : saved.checkStatus === false || !!saved.expectedStatuses),
   },
   {
-    id: 'extractions', label: 'Extract', count: 'ext', help: () => helpButton('extraction'),
-    about: 'Keep a token or an id, then use it as {{name}} in later requests.',
-  },
-  {
     id: 'exports', label: 'Save CSV', help: () => helpButton('saveCsv'),
     about: 'Save values to a CSV file: download them after the run, or use them as test data in a later run.',
     inUse: (panel, saved) => (panel ? !!panel.querySelector('.export-block') : (saved.exports || []).some(item => item && typeof item === 'object')),
-  },
-  {
-    id: 'outcomes', label: 'Outcomes', count: 'outcome', advanced: true, help: () => helpButton('outcomes'),
-    about: 'Label each response: count success, rejected and other answers separately.',
-  },
-  {
-    id: 'scripts', label: 'Scripts', count: 'script', advanced: true, help: () => helpButton('scripts'),
-    about: 'JavaScript before or after the request, for what nothing else covers.',
   },
   {
     id: 'settings', label: 'Settings', help: () => helpButton('pause'),
@@ -196,7 +227,14 @@ function tabPanelShell(card, definition) {
       const title = document.createElement('h3');
       title.className = 'req-part-title';
       title.textContent = part.title;
-      partHead.append(title, part.help());
+      partHead.appendChild(title);
+      if (part.advanced) {
+        const tag = document.createElement('span');
+        tag.className = 'tag-advanced';
+        tag.textContent = 'Advanced';
+        partHead.appendChild(tag);
+      }
+      partHead.appendChild(part.help());
       section.appendChild(partHead);
     }
     const panel = document.createElement('div');
@@ -294,6 +332,7 @@ function syncBodySection(card) {
   const note = section.querySelector('.req-body-note');
   note.hidden = sends;
   note.textContent = `A ${method} request sends no body: text typed here is kept but not sent.`;
+  recheckBody(section);
 }
 
 function buildEditor(card) {
@@ -336,9 +375,16 @@ function buildEditor(card) {
   panels.querySelector('.req-panel[data-panel="settings"]').appendChild(settings);
   bar.appendChild(tabs);
 
-  // Dots follow what is typed; the badges have their own counters.
-  const refresh = () => syncTabDots(card);
+  // Dots and the Response labels note follow what is typed; the badges have their own counters.
+  const refresh = () => {
+    syncTabDots(card);
+    syncOutcomeStatusNote(card);
+  };
   panels.addEventListener('input', refresh);
+  // A Content-Type typed in Headers decides whether Body is read as JSON.
+  panels.addEventListener('change', event => {
+    if (event.target.closest('.header-row')) recheckBody(panels);
+  });
   panels.addEventListener('change', refresh);
   panels.addEventListener('click', event => { if (event.target.closest('button')) queueMicrotask(refresh); });
 
@@ -412,6 +458,7 @@ export function ensureRequestPanel(card, panelId) {
       }
     } else if (panelId === 'body') {
       panel.querySelector('.body').value = request.body || '';
+      recheckBody(panel);
     } else if (panelId === 'extractions') {
       const list = panel.querySelector('.extractions-list');
       for (const extraction of request.extractions || []) {
@@ -432,13 +479,16 @@ export function ensureRequestPanel(card, panelId) {
     } else if (panelId === 'outcomes') {
       fillOutcomesPanel(panel, request.outcomes, () => updateOutcomeCount(card));
       updateOutcomeCount(card);
+      syncOutcomeStatusNote(card);
     } else if (panelId === 'scripts') {
       panel.querySelector('.pre-script').value = request.preScript || '';
       panel.querySelector('.post-script').value = request.postScript || '';
       updateScriptCount(card);
+      if (request.preScript?.trim() || request.postScript?.trim()) recheckScripts(panel);
     } else if (panelId === 'statuses') {
       panel.querySelector('.check-status').checked = request.checkStatus !== false;
       panel.querySelector('.expected-statuses').value = request.expectedStatuses || '';
+      syncOutcomeStatusNote(card);
     }
   }
   return panel;
@@ -516,6 +566,8 @@ function applySnapshot(card, snapshot) {
     ensureRequestPanel(card, 'outcomes').querySelector('.outcome-rules-list')
       .appendChild(outcomeRuleRow(rule, () => updateOutcomeCount(card)));
   }
+  if (snapshot.outcomeRules.length) showOutcomeRules(panelOf(card, 'outcomes'));
+  syncOutcomeStatusNote(card);
   card.querySelector('.protocol').dispatchEvent(new Event('change'));
   card.querySelector('.url').dispatchEvent(new Event('input'));
   updateExtCount(card);
