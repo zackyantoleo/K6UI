@@ -149,7 +149,7 @@ Pick a date and time up to 7 days ahead. K6UI holds the run and starts k6 then, 
 2. Click a field in the JSON response. K6UI writes the selector for you: `data.token`.
 3. `{{token}}` is now a variable for every request after it. The **Variables you can use** panel shows each variable and where it comes from.
 
-The other tabs of a request hold the rest of its settings: **Checks**, **Extract**, **Save CSV**, **Outcomes**, **Scripts** and **Settings**. A dot or a count on a tab shows it has something in it.
+The other tabs of a request hold the rest of its settings: **Extract**, **Scripts**, **Checks** (success statuses, response checks and response labels), **Save CSV** and **Settings**. A dot or a count on a tab shows it has something in it.
 
 ### Check before you run
 

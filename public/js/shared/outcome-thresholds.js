@@ -208,7 +208,7 @@ export function planOutcomeThresholds(config) {
       return;
     }
     const title = requestTitle(request);
-    if (!request.labels.length) return fail(`${title} has no outcome rules; add them under Request › Outcomes, or remove the target.`);
+    if (!request.labels.length) return fail(`${title} has no outcome rules; add them under Request › Checks › Response labels, or remove the target.`);
     if (!threshold.label) return fail('choose a label.');
     if (!request.labels.includes(threshold.label)) {
       return fail(`${title} has no label "${threshold.label}" (its labels: ${LIST(request.labels)}).`);

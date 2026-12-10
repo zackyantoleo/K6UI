@@ -23,6 +23,26 @@ All notable changes to K6UI are listed here. The format follows
   editors (scroll sideways for a long line), so each number matches one line of text.
 - An error in a pre/post-processor script now names its line and column.
 
+### Changed
+
+- **Outcomes moved into Checks:** a request's outcome rules are now **Response labels**,
+  the last part of the **Checks** tab, under Success statuses and the response checks.
+  Everything that judges a response is in one place, and the tab bar is one tab shorter.
+  The tabs now read Headers, Body, Extract, Scripts, Checks, Save CSV, Settings.
+  The part is one line with **+ Label responses** until it is used. The Checks badge counts
+  response checks and labelled rules together. Saved projects do not change.
+- **Count a labelled status as a success in one click:** when a label rule names a status
+  that still counts as a failed request (a 400 "quota reached", say), a note under the rules
+  says so, with **Count 400 as success** to add it to Success statuses. It replaces the
+  "Use statuses from outcome rules" button. An empty list starts from 200–399 (2xx,3xx), so
+  nothing that counted before stops counting; 5xx is never offered.
+
+### Fixed
+
+- On a desktop, a long flow no longer lets the page scroll past the app into blank space.
+  Screen-reader-only texts (such as "Enabled" on each request) took their place in the
+  scrolled workspace but belonged to the page, which they made taller.
+
 ## [1.3.0] - 2026-12-10
 
 Everything since `v1.2.0` (pull requests #65 to #69).

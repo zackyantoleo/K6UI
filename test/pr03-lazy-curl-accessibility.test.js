@@ -27,12 +27,14 @@ test('request editor: Postman-style tabs with keyboard support, "Wait after" in 
   assert.match(reqCard, /setAttribute\('aria-controls', `\$\{idBase\}-panel`\)/);
   assert.match(reqCard, /setAttribute\('aria-labelledby', `\$\{idBase\}-tab`\)/);
   for (const [id, label] of [['headers', 'Headers'], ['body', 'Body'], ['checks', 'Checks'], ['extractions', 'Extract'],
-    ['exports', 'Save CSV'], ['outcomes', 'Outcomes'], ['scripts', 'Scripts'], ['settings', 'Settings']]) {
+    ['exports', 'Save CSV'], ['scripts', 'Scripts'], ['settings', 'Settings']]) {
     assert.match(reqCard, new RegExp(`id: '${id}', label: '${label}'`), `${id} has a tab`);
   }
   assert.doesNotMatch(reqCard, /label: 'Statuses'/, 'success statuses live in the Checks tab');
   assert.match(reqCard, /\{ id: 'statuses', title: 'Success statuses'/);
   assert.match(reqCard, /\{ id: 'assertions', title: 'Response checks'/);
+  assert.match(reqCard, /\{ id: 'outcomes', title: 'Response labels', advanced: true/, 'outcome rules live in the Checks tab');
+  assert.doesNotMatch(reqCard, /label: 'Outcomes'/, 'no Outcomes tab of its own');
   for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.match(reqCard, new RegExp(key));
   assert.match(reqCard, /tab\.tabIndex = active \? 0 : -1/, 'roving tabindex');
   assert.doesNotMatch(reqCard, /req-add-menu|role', 'menuitem'/, 'no "+ Add to this request" menu left');

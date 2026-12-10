@@ -71,7 +71,7 @@ test('checks expose plain-language starter templates (no status ones: Success st
   assert.match(checks, /value:\s*'expected text'/);
   assert.match(checks, /aria-label.*Check type/i);
   assert.match(checks, /aria-label.*Expected value/i);
-  assert.match(checks, /k6 records a failed check/i);
+  assert.doesNotMatch(checks, /className = 'ext-hint'/, 'no help paragraph: the part\'s "?" explains checks');
 });
 
 test('new controls have visible focus and selected-state styling', () => {

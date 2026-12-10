@@ -66,9 +66,6 @@ export function assertionRow(type = 'status-2xx', value = '', value2 = '', onRem
 
 export function createChecksPanel(onCountChange = () => {}) {
   const panel = document.createElement('div');
-  const hint = document.createElement('p');
-  hint.className = 'ext-hint';
-  hint.textContent = 'Validate the response — if an assertion fails, k6 records a failed check that you can enforce with thresholds.';
   const list = document.createElement('div');
   list.className = 'assertions-list';
   const templates = document.createElement('div');
@@ -98,6 +95,6 @@ export function createChecksPanel(onCountChange = () => {}) {
     onCountChange();
   });
   list.addEventListener('change', onCountChange);
-  panel.append(hint, templates, list, addButton);
+  panel.append(templates, list, addButton);
   return panel;
 }

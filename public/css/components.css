@@ -170,15 +170,35 @@
 .assertion-row .assert-val2 { width: 150px; flex-shrink: 0; }
 .assert-val.hidden, .assert-val2.hidden { display: none; }
 
-/* Outcomes tab: label, status, what to look at, comparison, value */
-.outcome-rule-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-.outcome-rule-row .outcome-label { width: 150px; flex-shrink: 0; font-family: var(--font-mono); font-size: 13px; }
-.outcome-rule-row .outcome-status { width: 190px; flex-shrink: 0; }
-.outcome-rule-row .outcome-source { width: 120px; flex-shrink: 0; }
-.outcome-rule-row .outcome-selector { flex: 1 1 150px; min-width: 0; font-family: var(--font-mono); font-size: 13px; }
-.outcome-rule-row .outcome-operator { width: 140px; flex-shrink: 0; }
-.outcome-rule-row .outcome-value { flex: 1 1 150px; min-width: 0; }
-.outcome-fallback-label .outcome-fallback { width: 150px; margin-left: var(--space-2); font-family: var(--font-mono); font-size: 13px; }
+/* Response labels: each rule is one row, the label on the left and its condition as a
+   sentence on the right ("if status 4xx and JSON path code equals …"), wrapping there. */
+.outcome-rule-row, .outcome-fallback-row {
+  display: grid; grid-template-columns: 160px minmax(0, 1fr) 28px; gap: 8px; align-items: start;
+  padding: 8px; border-radius: var(--radius-sm); background: var(--surface-3); border: 1px solid var(--border);
+}
+.outcome-rule-row .outcome-label, .outcome-fallback-row .outcome-fallback {
+  width: 100%; min-width: 0; font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+}
+.outcome-rule-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 34px; min-width: 0; }
+.outcome-word { color: var(--text-muted); font-size: 13px; white-space: nowrap; }
+.outcome-rule-row .outcome-status { width: 80px; }
+.outcome-rule-row .outcome-source { width: 120px; }
+.outcome-rule-row .outcome-selector { flex: 1 1 120px; min-width: 0; font-family: var(--font-mono); font-size: 13px; }
+.outcome-rule-row .outcome-operator { width: 120px; }
+.outcome-rule-row .outcome-value { flex: 1 1 140px; min-width: 0; }
+.outcome-rule-row .row-remove { align-self: center; }
+.outcome-fallback-row { background: transparent; border-style: dashed; }
+.outcome-fallback-row[hidden], .check-template-list[hidden] { display: none; }
+.outcomes-start, .outcomes-body { display: flex; flex-direction: column; gap: 10px; }
+.outcomes-start[hidden], .outcomes-body[hidden], .outcome-status-note[hidden] { display: none; }
+.outcomes-start { align-items: flex-start; }
+.outcomes-start .ext-hint { margin: 0; }
+.outcomes-body .add-row-btn { align-self: flex-start; }
+.outcome-status-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--warn-lite);
+}
+.outcome-status-note .ext-hint { flex: 1 1 160px; margin: 0; color: var(--text); }
 
 .ext-hint { font-size: var(--text-sm); color: var(--text-muted); }
 .ext-hint code {
@@ -191,7 +211,6 @@
 .opt-label input[type="number"] { width: 84px; }
 .expected-statuses-row { gap: var(--space-3); }
 .expected-statuses-row .expected-statuses { width: 190px; font-family: var(--font-mono); font-size: 13px; }
-.expected-statuses-status:empty { display: none; }
 .toggle-label {
   display: flex; align-items: center; gap: 8px;
   font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer;
@@ -278,8 +297,10 @@
   .extraction-row .ext-name, .extraction-row .ext-source { flex: 1 1 110px; width: auto; }
   /* Phone: the selector gets its own line; the default shares the next one with the remove button. */
   .extraction-row .ext-default { flex: 1 1 200px; }
-  .outcome-rule-row .outcome-label, .outcome-rule-row .outcome-status,
-  .outcome-rule-row .outcome-source, .outcome-rule-row .outcome-operator { flex: 1 1 130px; width: auto; }
+  /* Phone: the label above its condition. */
+  .outcome-rule-row, .outcome-fallback-row { grid-template-columns: minmax(0, 1fr) 28px; }
+  .outcome-rule-when { grid-column: 1 / -1; }
+  .outcome-rule-row .outcome-source, .outcome-rule-row .outcome-operator { flex: 1 1 120px; width: auto; }
   .flow-first { padding: var(--space-4); }
   .modal { padding: var(--space-4); }
   .run-confirm-stats { grid-template-columns: minmax(0, 1fr); }

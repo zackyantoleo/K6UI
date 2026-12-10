@@ -12,9 +12,13 @@ export function updateExtCount(card) {
   badge.classList.toggle('visible', n > 0);
 }
 
+// The Checks tab badge: response checks plus Response labels rules with a label
+// (an empty rule row does not count).
 export function updateAssertCount(card) {
   const list  = card.querySelector('.assertions-list');
-  const n     = list ? $$('.assertion-row', list).length : 0;
+  const rules = card.querySelector('.req-card-body .outcome-rules-list');
+  const n     = (list ? $$('.assertion-row', list).length : 0)
+    + (rules ? $$('.outcome-label', rules).filter(i => i.value.trim()).length : 0);
   const badge = card.querySelector('.section-count-assert');
   if (!badge) return;
   badge.textContent = n || '';
@@ -31,15 +35,8 @@ export function updateScriptCount(card) {
   badge.classList.toggle('visible', n > 0);
 }
 
-// Outcome rules with a label (an empty row does not count).
-export function updateOutcomeCount(card) {
-  const list  = card.querySelector('.req-card-body .outcome-rules-list');
-  const n     = list ? $$('.outcome-label', list).filter(i => i.value.trim()).length : 0;
-  const badge = card.querySelector('.section-count-outcome');
-  if (!badge) return;
-  badge.textContent = n || '';
-  badge.classList.toggle('visible', n > 0);
-}
+// Response labels share the Checks tab, and its badge.
+export const updateOutcomeCount = updateAssertCount;
 
 export function renumberMain() {
   $$('#reqs-main .req-card').forEach((c, i) => {
