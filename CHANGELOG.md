@@ -40,6 +40,12 @@ All notable changes to K6UI are listed here. The format follows
   The detail they held moved into the **?** buttons and the Glossary; the warnings about
   secrets stay.
 
+### Removed
+
+- The "Make sure this is not production" item of *Before you run* and the Run Test window.
+  The target is already shown there (and the base URLs in the Run Test window), so the
+  guess from the host name only repeated it.
+
 ### Fixed
 
 - On a desktop, a long flow no longer lets the page scroll past the app into blank space.

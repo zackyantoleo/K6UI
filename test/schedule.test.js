@@ -113,8 +113,8 @@ const goals = { p95: '500', errorRate: '1', outcomeTargets: 0 };
 test('the checklist says when the first request goes out, or what is wrong with the time', () => {
   const now = Date.UTC(2026, 11, 9, 3, 0, 0);
   const keys = start => preRunChecks({ flow, goals, start, now }).items.map(item => item.key);
-  assert.deepEqual(keys(null), ['variables', 'target', 'goals'], 'no start time: the checklist is as before');
-  assert.deepEqual(keys({ on: false, startAt: now - 1 }), ['variables', 'target', 'goals'], 'off: whatever is typed is ignored');
+  assert.deepEqual(keys(null), ['variables', 'goals'], 'no start time: the checklist is as before');
+  assert.deepEqual(keys({ on: false, startAt: now - 1 }), ['variables', 'goals'], 'off: whatever is typed is ignored');
 
   const ok = preRunChecks({ flow, goals, start: { on: true, startAt: now + 90 * MINUTE }, now }).items.at(-1);
   assert.equal(ok.key, 'start');

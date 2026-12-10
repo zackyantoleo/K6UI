@@ -160,7 +160,7 @@ Pressing **Run Test** opens a window with what is about to be sent, and nothing 
 - **Total requests.** Iterations and race burst runs show the exact number. A timed test reads *Up to about N* when users pause between requests, and *Not fixed* when they do not.
 - **Endpoints and base URLs**, so a test aimed at the wrong environment shows up before it starts.
 - **The load profile**: most users at once, duration, when it starts, and a chart.
-- **What *Before you run* would flag**: a target that may be production, a `{{variable}}` that would be sent as plain text, no pass/fail goal. Each has a button to the place that fixes it, and the run button then reads **Run anyway**.
+- **What *Before you run* would flag**: a `{{variable}}` that would be sent as plain text, a body or script that is not valid, no pass/fail goal. Each has a button to the place that fixes it, and the run button then reads **Run anyway**.
 
 Cancel, Escape or a click outside the window leaves everything as it was.
 
