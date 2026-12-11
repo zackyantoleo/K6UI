@@ -62,7 +62,10 @@ test('the race request gets its send time right before http.request and one reco
   assert.doesNotMatch(generateScript({ ...raceProject(), load: { mode: 'simple', vus: '1', duration: '1s' } }), /k6uiRace/);
 });
 
-test('the script logs one record per VU: planned, arrived, sent, how long, connection, status, label', () => {
+test('the script logs one record per VU: planned, arrived, sent, how long, connection, status, label', t => {
+  // A clock that moves 1 ms per read: with the real one, a busy machine can be late by more than the 2 ms allowed below.
+  let now = 1_000_000;
+  t.mock.method(Date, 'now', () => now++);
   const respond = call => (call.url.endsWith('/req_redeem') ? { status: 400, timings: { blocked: 0.5, connecting: 1.25, tls_handshaking: 0, duration: 8 } } : {});
   const k6 = loadScript(generateScript(raceProject({ timing: 'offsets', offsets: '0,5,10' }, { outcomes: RULES })), { respond });
   const t0 = Date.now() + 20;
